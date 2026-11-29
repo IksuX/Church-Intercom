@@ -541,12 +541,25 @@ final class ProgramPlayer: NSObject, AudioRenderer, @unchecked Sendable {
     private let maxQueue: AVAudioFrameCount = 5760 // 120 ms
     private let cushion: AVAudioFrameCount = 1440  // 30 ms ciszy po przerwie – zapas na nierówne porcje
 
-    var volume: Float = 1 { didSet { node.volume = volume } }
+    // wzmocnienie ponad 100% (mikser w aplikacji do 200%): +dB w korektorze, ogranicznik chroni przed przesterem
+    private let boost = AVAudioUnitEQ(numberOfBands: 0)
+    private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+        componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
+        componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
+
+    var volume: Float = 1 {
+        didSet {
+            node.volume = min(volume, 1)
+            boost.globalGain = volume > 1 ? min(12, 20 * log10(volume)) : 0
+        }
+    }
 
     override init() {
         super.init()
-        engine.attach(node)
-        engine.connect(node, to: engine.mainMixerNode, format: fmt)
+        engine.attach(node); engine.attach(boost); engine.attach(limiter)
+        engine.connect(node, to: boost, format: fmt)
+        engine.connect(boost, to: limiter, format: fmt)
+        engine.connect(limiter, to: engine.mainMixerNode, format: fmt)
         NotificationCenter.default.addObserver(self, selector: #selector(configChanged), name: .AVAudioEngineConfigurationChange, object: engine)
     }
 

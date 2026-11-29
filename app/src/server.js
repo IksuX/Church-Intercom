@@ -22,7 +22,7 @@ import { MixerModule } from './mixer/index.js';
 import { InputList, exampleStore } from './inputlist.js';
 import { VOICE_PROMPT, VOICE_HOTWORDS, parseCommand } from './mixer/voice.js';
 
-const VERSION = '0.56.0';
+const VERSION = '0.57.0';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 

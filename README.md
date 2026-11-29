@@ -1,4 +1,4 @@
-# Interkom 0.56.0
+# Interkom 0.57.0
 
 Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i mówienie przez przycisk (push-to-talk). Działa w przeglądarce na telefonie, tablecie i komputerze, bez instalowania aplikacji. Serwer stoi lokalnie, więc internet nie jest potrzebny w trakcie nabożeństwa.
 
@@ -25,11 +25,11 @@ Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i m�
 
 ## Instalacja
 
-1. Skopiuj folder na serwer, np.: `scp interkom-0.56.0.zip user@IP_SERWERA:~`
+1. Skopiuj folder na serwer, np.: `scp interkom-0.57.0.zip user@IP_SERWERA:~`
 2. Na serwerze:
    ```bash
    sudo apt install -y unzip
-   unzip interkom-0.56.0.zip && cd interkom
+   unzip interkom-0.57.0.zip && cd interkom
    sudo ./install.sh
    ```
 3. Instalator zainstaluje Dockera i zada dwa pytania. Na końcu wypisze adres i PIN-y.
@@ -796,6 +796,15 @@ Rolę **Dźwięk** nadajesz tak jak inne uprawnienia: zakładka **Stan** albo **
 Zmiany widzą od razu wszyscy z dostępem. Line check i poprawki zapisują się osobno dla każdego planu (`data/inputlist.json`, plany starsze niż 60 dni są usuwane; plik jest w kopii ustawień).
 
 **Wydruk / PDF i CSV** – przyciski pod listą (w przeglądarce) i pod podglądem w panelu. Wydruk A4 poziomo z kratką do odhaczenia na papierze; PDF przez „Zapisz jako PDF” w oknie drukowania. CSV ze średnikiem otwiera się od razu w polskim Excelu. W aplikacji na iPhone i Android drukowania i pobierania plików nie ma – służy do tego przeglądarka na komputerze.
+
+## 0.57.0 (aplikacja 1.7.0)
+
+Poprawki po pierwszych nabożeństwach z aplikacją z TestFlight:
+
+- **Nagłówek na telefonie.** Gdy przy logo pojawiał się „LIVE”, przyciski przesuwały się poza ekran i nie było widać ⚙️ Ustawień (trzeba było obrócić telefon). Teraz logo się zmniejsza, „LIVE” zostaje czytelne, a na wąskich ekranach znika przycisk motywu (motyw jest w ⚙️ → Widok i czytanie). Ustawienia są widoczne od 320 px szerokości.
+- **Głośniej w aplikacji.** W mikserze **Głosy** i **Transmisja** można podgłośnić do **200%** (znacznik na suwaku pokazuje 100%). Transmisja na iPhonie ma ogranicznik, który chroni przed przesterem. W przeglądarce suwaki kończą się na 100% (więcej przeglądarka nie pozwala).
+- **Transmisja brzmi „jak w telefonie”.** W trybie rozmowy iPhone i słuchawki Bluetooth grają dźwięk jak w rozmowie telefonicznej: ciszej i węższym pasmem. W mikserze jest teraz od razu przełącznik **Jakość muzyczna** (wcześniej tylko w okienku 🎵). Mówisz wtedy do mikrofonu telefonu, a nie słuchawek.
+- `app/package-lock.json` miał jeszcze numer 0.54.0 – wyrównany.
 
 ## 0.56.0
 

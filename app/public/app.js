@@ -835,11 +835,11 @@ for (const [id, k] of [['#optEc', 'ec'], ['#optNs', 'ns'], ['#optAgc', 'agc']]) 
 const pct = (v, d) => (typeof v === 'number' ? v : d);
 const MIX = [
   { k: 'voice', ic: icon('mic'), name: 'Głosy',
-    vol: () => pct(S.opt.vol, 100), muted: () => S.opt.voice === false,
-    setVol: (v) => { S.opt.vol = v; for (const el of document.querySelectorAll('audio[data-pid]:not([data-prog])')) el.volume = volLevel(); nativeSync(); },
+    vol: () => pct(S.opt.vol, 100), muted: () => S.opt.voice === false, max: () => (NAT ? 200 : 100), // w aplikacji można wzmocnić ponad 100%
+    setVol: (v) => { S.opt.vol = v; for (const el of document.querySelectorAll('audio[data-pid]:not([data-prog])')) el.volume = Math.min(1, volLevel()); nativeSync(); },
     setMute: (m) => { S.opt.voice = !m; $('#optVoice').checked = !m; updateGates(); renderFeed(); nativeSync(); } },
   { k: 'prog', ic: icon('music'), name: 'Transmisja', na: () => !prog.cfg.enabled,
-    vol: () => progVolPct(), muted: () => !S.opt.progOn,
+    vol: () => progVolPct(), muted: () => !S.opt.progOn, max: () => (NAT ? 200 : 100),
     setVol: (v) => { S.opt.progVol = v; $('#progVol').value = v; $('#progVolVal').textContent = `${v}%`; progLevel(); },
     setMute: (m) => { unlockAudio(); S.opt.progOn = !m; S.room?.startAudio?.(); renderProg(); } },
   { k: 'tts', ic: icon('message'), name: 'Komunikaty',
@@ -851,10 +851,13 @@ const MIX = [
     setVol: (v) => { S.opt.beepVol = v; }, test: () => { unlockAudio(); beep(); },
     setMute: (m) => { S.opt.beepMute = m; } },
 ];
-function faderShow(st, v) {
-  st.querySelector('.mx-fill').style.height = `${v}%`;
-  st.querySelector('.mx-knob').style.bottom = `${v}%`;
-  st.querySelector('.mx-fader').setAttribute('aria-valuenow', String(v));
+function faderShow(st, v, max = 100) {
+  const h = Math.min(100, (v / max) * 100);
+  st.querySelector('.mx-fill').style.height = `${h}%`;
+  st.querySelector('.mx-knob').style.bottom = `${h}%`;
+  const f = st.querySelector('.mx-fader');
+  f.setAttribute('aria-valuenow', String(v)); f.setAttribute('aria-valuemax', String(max)); f.classList.toggle('boost', max > 100);
+  st.classList.toggle('over', v > 100);
   st.querySelector('.mx-val').textContent = `${v}%`;
 }
 function renderMixer() {
@@ -867,8 +870,9 @@ function renderMixer() {
     for (const c of MIX) {
       const st = box.querySelector(`[data-k="${c.k}"]`), f = st.querySelector('.mx-fader');
       // suwak pionowy (własny – działa tak samo na każdym telefonie); po puszczeniu krótka próbka, żeby usłyszeć poziom
-      const setV = (v) => { v = Math.max(0, Math.min(100, Math.round(v))); c.setVol(v); store.set('opt', S.opt); faderShow(st, v); };
-      const fromY = (e) => { const r = f.getBoundingClientRect(); return ((r.bottom - e.clientY) / r.height) * 100; };
+      const mx = () => c.max?.() || 100;
+      const setV = (v) => { v = Math.max(0, Math.min(mx(), Math.round(v))); c.setVol(v); store.set('opt', S.opt); faderShow(st, v, mx()); };
+      const fromY = (e) => { const r = f.getBoundingClientRect(); return ((r.bottom - e.clientY) / r.height) * mx(); };
       let drag = false;
       f.onpointerdown = (e) => { drag = true; f.setPointerCapture(e.pointerId); setV(fromY(e)); e.preventDefault(); };
       f.onpointermove = (e) => { if (drag) setV(fromY(e)); };
@@ -883,14 +887,16 @@ function renderMixer() {
   }
   for (const c of MIX) {
     const st = box.querySelector(`[data-k="${c.k}"]`), f = st.querySelector('.mx-fader'), m = st.querySelector('.mx-mute'), muted = c.muted();
-    faderShow(st, c.vol());
+    faderShow(st, Math.min(c.vol(), c.max?.() || 100), c.max?.() || 100);
     m.classList.toggle('on', muted); m.setAttribute('aria-pressed', String(muted));
     st.classList.toggle('off', muted);
     const na = !!c.na?.(); st.classList.toggle('na', na); st.title = na ? 'Realizator nie nadaje teraz dźwięku transmisji' : '';
   }
   $('#mixDuck').checked = S.opt.progDuck !== false;
+  $('#mixHiFiRow').hidden = !NAT || !prog.cfg.enabled; $('#mixHiFi').checked = !!S.opt.hiFi;
   $('#mixDuckRow').hidden = !prog.cfg.enabled;
 }
+$('#mixHiFi').onchange = (e) => { S.opt.hiFi = e.target.checked; store.set('opt', S.opt); nativeSync(); renderProg(); };
 $('#mixDuck').onchange = (e) => { S.opt.progDuck = e.target.checked; store.set('opt', S.opt); renderProg(); progLevel(); };
 $('#btnMix').onclick = () => {
   const box = $('#mixBox'); box.hidden = !box.hidden; $('#btnMix').setAttribute('aria-expanded', String(!box.hidden));
@@ -905,7 +911,7 @@ $('#btnSpkTest').onclick = async () => {
   for (let i = 0; i < f.length; i++) { const t = i / sr, n = Math.floor(t / 0.3); f[i] = 0.25 * Math.sin(2 * Math.PI * [660, 880, 990][n] * t) * Math.min(1, (0.3 - (t % 0.3)) * 30, (t % 0.3) * 30); }
   let el = $('#spkTest');
   if (!el) { el = document.createElement('audio'); el.id = 'spkTest'; document.body.appendChild(el); }
-  el.src = URL.createObjectURL(encodeWav(f)); el.volume = volLevel();
+  el.src = URL.createObjectURL(encodeWav(f)); el.volume = Math.min(1, volLevel());
   try { if (S.opt.spkId && el.setSinkId) await el.setSinkId(S.opt.spkId); await el.play(); } catch (err) { sysMsg('Test dźwięku nie powiódł się: ' + (err?.message || err)); }
 };
 navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (!$('#sheet').hidden && !$('#sheetSettings').hidden) renderDevices(); });
@@ -935,7 +941,7 @@ async function connectVoice() {
       if (isProg(p)) { progAttach(track); return; }
       const el = track.attach();
       el.dataset.pid = p.identity;
-      el.volume = volLevel();
+      el.volume = Math.min(1, volLevel());
       document.body.appendChild(el);
       gate(p);
     })
@@ -1145,6 +1151,7 @@ function renderProg() {
   st.title = loc ? 'Dźwięk idzie prosto z komputera w kościele (sieć lokalna), z pominięciem serwera' : 'Dźwięk idzie przez serwer interkomu';
   st.className = 'pb-st ' + (!pub && !loc ? '' : muted ? 'warn' : 'ok');
   $('#progOn').checked = !!S.opt.progOn;
+  $('#progVol').max = NAT ? 200 : 100;
   $('#progVol').value = progVolPct(); $('#progVolVal').textContent = `${progVolPct()}%`;
   $('#progDuck').checked = S.opt.progDuck !== false;
   $('#progUltraRow').hidden = !prog.cfg.local || !!NAT; // w aplikacji telefon słucha natywnie (LiveKit)
