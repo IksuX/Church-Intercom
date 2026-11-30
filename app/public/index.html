@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0e0f11">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,6 +19,7 @@
   </script>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/mixer.css">
+  <link rel="stylesheet" href="/konsola.css">
   <link rel="stylesheet" href="/branding.css">
 </head>
 <body>
@@ -59,6 +60,7 @@
     <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
     <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   </svg>
   <!-- LOGOWANIE -->
@@ -103,23 +105,29 @@
     <!-- stały wskaźnik: mikrofon otwarty (i transkrypcja) / sterowanie głosem – widoczny w każdym widoku -->
     <div id="micBar" class="micbar" hidden role="status" aria-live="polite"></div>
     <header class="top">
-      <span id="conn" class="dot" title="Połączenie"></span>
       <span id="orgLogo" class="org-logo" hidden></span>
-      <strong id="orgName">Interkom</strong>
+      <div class="top-id">
+        <strong id="orgName">Interkom</strong>
+        <button id="btnPeople" class="top-st" type="button" aria-label="Kto jest online" title="Kto jest online"><span id="conn" class="dot" title="Połączenie"></span><span class="st-sep">·</span><span id="onlineCount">0</span><span id="onlineWord">osób</span></button>
+      </div>
       <span id="liveBadge" class="live-badge" hidden></span>
       <div id="talkBar" class="talkbar" hidden aria-live="polite"></div>
       <span class="top-spacer"></span>
       <button id="btnProg" class="icon prog-btn" aria-label="Dźwięk transmisji" title="Dźwięk transmisji" aria-expanded="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg></button>
       <button id="btnMix" class="icon" aria-label="Mikser – głośności" title="Mikser – głośności" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-mixer"/></svg></button>
-      <button id="btnPeople" class="icon" aria-label="Kto jest online" title="Kto jest online"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span id="onlineCount">0</span></button>
       <select id="miniCh" class="mini-ch mini-only" aria-label="Kanał okienka"></select>
       <button id="miniFontDn" class="icon mini-only" type="button" title="Mniejsza czcionka">A−</button>
       <button id="miniFontUp" class="icon mini-only" type="button" title="Większa czcionka">A+</button>
       <button id="miniPip" class="icon mini-only" type="button" title="Okienko zawsze na wierzchu (nad innymi programami)" hidden><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></button>
       <button id="btnDirector" class="icon dr-btn" type="button" aria-label="Reżyseria – mikser wideo" title="Reżyseria – mikser wideo" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></button>
-      <button id="btnTheme" class="icon" type="button" aria-label="Jasny motyw" title="Jasny / ciemny motyw"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></button>
-      <button id="btnSettings" class="icon" aria-label="Ustawienia" title="Ustawienia"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
+      <button id="btnMenu" class="icon menu-btn" type="button" aria-label="Menu: osoby, motyw, ustawienia" title="Menu" aria-expanded="false" aria-controls="topMenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
       <button id="miniExit" class="icon mini-only" type="button" title="Pełny widok interkomu" aria-label="Pełny widok interkomu"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      <div id="topMenu" class="topmenu" hidden role="menu" aria-label="Menu">
+        <button id="btnPeopleMenu" type="button" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>Kto jest online<span class="tm-val" id="onlineCountMenu">0</span></button>
+        <button id="btnTheme" type="button" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Jasny motyw</button>
+        <button id="btnSettings" type="button" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Ustawienia</button>
+        <a href="/pomoc" target="_blank" rel="noopener" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Instrukcja obsługi</a>
+      </div>
       <div id="mixBox" class="progbox mixbox" hidden role="dialog" aria-label="Mikser">
         <div class="pb-h"><b>Mikser</b><span class="pb-st">tylko na tym urządzeniu</span></div>
         <div class="mixer" id="mixer"></div>

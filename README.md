@@ -1,4 +1,4 @@
-# Interkom 0.57.2
+# Interkom 0.58.0
 
 Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i mówienie przez przycisk (push-to-talk). Działa w przeglądarce na telefonie, tablecie i komputerze, bez instalowania aplikacji. Serwer stoi lokalnie, więc internet nie jest potrzebny w trakcie nabożeństwa.
 
@@ -10,7 +10,7 @@ Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i m�
 - **Push-to-talk** dla osób z PIN-em mówiącego. Przytrzymaj przycisk, żeby mówić. 🔒 włącza mikrofon na stałe, a na komputerze działa też spacja. Mówisz do kanału, który masz otwarty.
 - **Głos trafia tylko do osób, które słuchają danego kanału.** Serwer w ogóle nie wysyła dźwięku pozostałym.
 - **Transkrypcja mowy (nowość w 0.2):** po każdej wypowiedzi w czacie pojawia się wpis „🎙 Anna mówiła 4 s”, a 1–3 s później jego treść jako tekst. Głos na żywo idzie osobnym torem i transkrypcja go nie opóźnia. Rozpoznawanie działa lokalnie (Whisper), nagrania nie opuszczają serwera.
-- **Czytanie wiadomości na głos (TTS)** przez syntezę mowy wbudowaną w telefon lub komputer. Włączasz je w ⚙️.
+- **Czytanie wiadomości na głos (TTS)** przez syntezę mowy wbudowaną w telefon lub komputer. Włączasz je w ☰ → Ustawienia.
 - **Ekran nie gaśnie** w trakcie pracy. Aplikacja sama łączy się ponownie po utracie Wi-Fi.
 - **Reżyseria** (od 0.51): sterowanie mikserem wideo Blackmagic ATEM z interkomu – Program i Preview, ręczne przełączanie, autopilot i komendy głosowe („Przygotuj dwa”, „Cut wchodzisz”) – tylko dla roli Reżyser. Opis niżej.
 - **Administrator** może wyczyścić czat przed kolejnym nabożeństwem. Historia każdego dnia zapisuje się w `data/app/log/`.
@@ -24,11 +24,11 @@ Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i m�
 
 ## Instalacja
 
-1. Skopiuj folder na serwer, np.: `scp interkom-0.57.2.zip user@IP_SERWERA:~`
+1. Skopiuj folder na serwer, np.: `scp interkom-0.58.0.zip user@IP_SERWERA:~`
 2. Na serwerze:
    ```bash
    sudo apt install -y unzip
-   unzip interkom-0.57.2.zip && cd interkom
+   unzip interkom-0.58.0.zip && cd interkom
    sudo ./install.sh
    ```
 3. Instalator zainstaluje Dockera i zada dwa pytania. Na końcu wypisze adres i PIN-y.
@@ -770,6 +770,18 @@ Aplikacja 1.6.0, iPhone i Android.
 - Wyłączysz to w ⚙️ → Dźwięk i mikrofon → „Przycisk „Mów” na ekranie blokady”.
 
 **Limity nadawania.** Przycisk słuchawek, pilot i pauza na ekranie blokady włączają mikrofon bez przytrzymywania, więc łatwo go zapomnieć wyłączyć. Panel → **Ogólne → Mówienie przyciskiem**: wyłączenie po czasie (domyślnie 60 s), po ciszy (8 s) i sygnał przypominający (co 10 s). Do tego sygnały przy włączeniu, wyłączeniu i wyłączeniu samoczynnym, a na karcie odtwarzacza iPhone'a „🔴 MÓWISZ – kanał”. W głośnym miejscu ciszy nie zawsze da się rozpoznać – wtedy działa limit czasu. Dodatkowo limit pilnuje **serwer** (gdyby telefon się zawiesił): tryb włącz/wyłącz – limit + 5 s, przytrzymany przycisk i aplikacje starsze niż 1.6.0 – trzykrotność limitu. Limity nie dotyczą kłódki ani przycisku na ekranie strony.
+
+## 0.58.0
+
+Nowy wygląd ekranu interkomu („Konsola”) – na podstawie makiety zatwierdzonej przez Iksu. Funkcje się nie zmieniają, zmiana dotyczy tylko strony, więc aplikacji na telefonie nie trzeba aktualizować.
+
+- **Kolory i krój.** Grafitowe tło zamiast czerni, krój **Geist** (czasy i liczby: Geist Mono). Fonty są zapisane na serwerze (`app/public/fonts`, licencja OFL), więc internet nie jest potrzebny. Jasny motyw ma nowe, chłodniejsze kolory. Kolor przewodni nadal ustawia panel (Wygląd).
+- **Nagłówek.** Pod nazwą jest napis o połączeniu i liczba osób, np. „Połączono · 12 osób”; dotknięcie otwiera „Kto jest online”. Po prawej zostają najwyżej: LIVE, 🎵 transmisja, mikser i nowe menu **☰** z pozycjami Kto jest online, motyw, Ustawienia i Instrukcja. Nic już nie wypada poza ekran.
+- **Kanały.** Pigułki z diodą w kolorze kanału: świeci = słuchasz, pusta obwódka = nie słuchasz. Kanał, na którym ktoś mówi, ma niebieską obwódkę, a nagłówek pokazuje „kto → dokąd” z paskami poziomu.
+- **Mówienie.** Przycisk „Przytrzymaj i mów” jest w kolorze przewodnim. W trakcie mówienia robi się czerwony i pulsuje, a czerwony pasek „MÓWISZ” jest na górze. Kłódka ma podpis „Na stałe”.
+- **Wiadomości.** Lista od lewej, z awatarem przy każdej wiadomości (także własnej – wyróżnionej tłem). Wpisy systemowe są małymi pigułkami.
+- **Mikser i menu na telefonie** wysuwają się od dołu, z przyciemnionym tłem.
+- Instrukcja (/pomoc) mówi o ☰ zamiast ⚙️ i 👥. Instrukcja PDF – bez zmian (aktualizacja zbiorcza).
 
 ## 0.57.2
 

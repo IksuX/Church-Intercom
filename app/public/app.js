@@ -324,7 +324,9 @@ function setUsers(list) {
   S.users = new Map(list.map((u) => [u.id, u]));
   const whisper = [...S.talking].filter(([, ch]) => isDm(ch)); // szepty nie są widoczne w obecności – zachowaj
   S.talking = new Map([...list.filter((u) => u.talking).map((u) => [u.id, u.talking]), ...whisper]);
-  $('#onlineCount').textContent = list.length;
+  const n = list.length, n10 = n % 10, n100 = n % 100;
+  $('#onlineCount').textContent = n; $('#onlineCountMenu').textContent = n;
+  $('#onlineWord').textContent = n === 1 ? 'osoba' : n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14) ? 'osoby' : 'osób';
   updateGates(); renderTalkNow(); renderTabs();
   if (!$('#sheetPeople').hidden) renderPeople();
 }
@@ -514,7 +516,7 @@ function msgEl(m) {
       : m.stt === 'failed' ? `<div class="stt">(transkrypcja nieudana${m.sttError ? ': ' + esc(m.sttError) : ''})</div>` : '';
     el.innerHTML = `<div class="vline">${avatar(m.fromPid, m.fromName)}<span>${icon('mic')} <b>${esc(m.fromName)}</b> mówił(a) ${sec} s${m.part ? ' (fragment)' : ''} · ${fmtTime(m.ts)}</span></div>${tr}`;
   } else {
-    el.innerHTML = `<div class="meta">${mine ? '' : avatar(m.fromPid, m.fromName)}<span class="who">${esc(m.fromName)}</span><span>${fmtTime(m.ts)}</span></div><div class="text">${fmtMentions(m.text)}</div>`;
+    el.innerHTML = `<div class="meta">${avatar(m.fromPid, m.fromName)}<span class="who">${esc(m.fromName)}</span><span>${fmtTime(m.ts)}</span></div><div class="text">${fmtMentions(m.text)}</div>`;
   }
   return el;
 }
@@ -2071,7 +2073,7 @@ function openSheet(which) {
   // „Kto jest online” na szerokim ekranie: okienko pod ikoną zamiast arkusza na dole
   const pop = which === 'people' && sheetWide.matches;
   sh.classList.toggle('pop', pop);
-  if (pop) { const r = $('#btnPeople').getBoundingClientRect(); sh.style.setProperty('--pop-top', `${Math.round(r.bottom + 6)}px`); sh.style.setProperty('--pop-right', `${Math.max(8, Math.round(innerWidth - r.right))}px`); }
+  if (pop) { const r = $('#btnMenu').getBoundingClientRect(); sh.style.setProperty('--pop-top', `${Math.round(r.bottom + 6)}px`); sh.style.setProperty('--pop-right', `${Math.max(8, Math.round(innerWidth - r.right))}px`); }
   $('#sheetSettings').hidden = which !== 'settings';
   $('#sheetPeople').hidden = which !== 'people';
   if (!splitOn()) $('#sheetPlan').hidden = which !== 'plan';
@@ -2101,7 +2103,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f5f1ec' : '#000000');
   const b = $('#btnTheme');
-  if (b) { b.innerHTML = icon(t === 'light' ? 'moon' : 'sun'); b.setAttribute('aria-label', t === 'light' ? 'Ciemny motyw' : 'Jasny motyw'); }
+  if (b) b.innerHTML = icon(t === 'light' ? 'moon' : 'sun') + (t === 'light' ? 'Ciemny motyw' : 'Jasny motyw');
   if ($('#optTheme')) $('#optTheme').value = S.opt.theme || 'dark';
 }
 function setTheme(v) { S.opt.theme = v; store.set('opt', S.opt); applyTheme(); }
@@ -2109,8 +2111,15 @@ $('#optTheme').onchange = (e) => setTheme(e.target.value);
 $('#btnTheme').onclick = () => setTheme(themeNow() === 'light' ? 'dark' : 'light');
 sysLight.addEventListener?.('change', () => { if (S.opt.theme === 'system') applyTheme(); });
 applyTheme();
+// menu ☰ w nagłówku: osoby, motyw, ustawienia, instrukcja
+const topMenu = (open) => { $('#topMenu').hidden = !open; $('#btnMenu').setAttribute('aria-expanded', String(open)); };
+$('#btnMenu').onclick = () => topMenu($('#topMenu').hidden);
+document.addEventListener('pointerdown', (e) => { if (!$('#topMenu').hidden && !$('#topMenu').contains(e.target) && !$('#btnMenu').contains(e.target)) topMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#topMenu').hidden) { topMenu(false); $('#btnMenu').focus(); } });
+$('#topMenu').addEventListener('click', (e) => { if (e.target.closest('button, a') && e.target.closest('#btnTheme') === null) topMenu(false); });
 $('#btnSettings').onclick = () => openSheet('settings');
 $('#btnPeople').onclick = () => openSheet('people');
+$('#btnPeopleMenu').onclick = () => openSheet('people');
 function closeSheet() { $('#sheet').hidden = true; if (micRelease() && !S.pttOn) applyMicRelease(); } // podgląd mikrofonu w ustawieniach – zamknij
 $('#sheetClose').onclick = closeSheet;
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
