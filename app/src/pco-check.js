@@ -14,9 +14,24 @@ try {
   console.log('\n✔ Połączenie z Planning Center działa.\n');
   console.log('Typy nabożeństw (id – nazwa):');
   for (const s of pco.state.serviceTypes) console.log(`  ${s.id} – ${s.name}`);
-  console.log('\nZespoły → kanały w interkomie:');
-  const ch = pco.channels(cfg.channels);
-  for (const t of pco.state.teams) console.log(`  ${t.name}  →  ${ch.find((c) => c.id === pco.teamToChannel.get(t.id))?.name}`);
+  const ch = pco.channels(cfg.channels || []);
+  // ten sam zespół jest w kilku typach nabożeństw – pokazujemy go raz
+  const zespoly = new Map();
+  for (const t of pco.state.teams) {
+    const kanal = ch.find((c) => c.id === pco.teamToChannel.get(t.id))?.name;
+    const z = zespoly.get(t.name) || { typy: 0, kanaly: new Set() };
+    z.typy++;
+    if (kanal) z.kanaly.add(kanal);
+    zespoly.set(t.name, z);
+  }
+  const typy = (n) => (n > 1 ? ` (w ${n} typach nabożeństw)` : '');
+  if (pco.cfg.teamChannels) {
+    console.log('\nZespoły → kanały w interkomie:');
+    for (const [nazwa, z] of zespoly) console.log(`  ${nazwa}  →  ${[...z.kanaly].join(', ') || 'bez kanału'}${typy(z.typy)}`);
+  } else {
+    console.log('\nZespoły w Planning Center (kanały z zespołów są wyłączone – panel → Planning Center → „Twórz kanały z zespołów”):');
+    for (const [nazwa, z] of zespoly) console.log(`  ${nazwa}${typy(z.typy)}`);
+  }
   await pco.refresh();
   const p = pco.state.plan;
   console.log(`\nBieżący plan: ${p ? `${p.serviceTypeName} · ${p.dates} ${p.title} (${p.items.length} punktów)` : 'brak'}`);
