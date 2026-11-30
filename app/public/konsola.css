@@ -206,3 +206,86 @@ html.mini .top-id { display: none !important; }
 .pttlock { padding: 0; white-space: nowrap; }
 .tab[aria-selected="true"]::before { box-shadow: 0 0 0 1.5px var(--primary-fg); }
 @media (max-width: 600px) { .progbox, .topmenu { box-shadow: 0 0 0 100vmax var(--scrim); } }
+
+/* 0.58.1 – przycisk „Mów” ma zawsze ten sam rozmiar (napis w jednej linii, bez „pierścienia” poszerzającego obrys) */
+.ptt { height: 92px; min-height: 0; padding: 0 12px; overflow: hidden; }
+.ptt .ptt-l1 { max-width: 100%; font-size: 17px; line-height: 1.2; white-space: normal; text-align: center; display: flex; align-items: center; justify-content: center; max-height: 2.4em; overflow: hidden; }
+.ptt .ptt-l1 .ic { flex: none; }
+.ptt .ptt-l2 { max-width: 100%; white-space: nowrap; overflow: hidden; }
+.ptt.live { animation: none; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .28); }
+.ptt.nomic .ptt-l1 { font-size: 15px; }
+.pttlock, .modebtn { height: 92px; }
+html.mini .ptt, html.mini .pttlock { height: 56px; }
+@media (max-height: 520px) { .ptt, .pttlock, .modebtn { height: 52px; } .ptt .ptt-l1 { font-size: 15px; } }
+@media (max-width: 360px) { .ptt .ptt-l1 { font-size: 16px; } }
+
+/* ===== 0.58.1 – ustawienia jak w makiecie: lista w grupach, sekcja „w głąb”, przełączniki ===== */
+.sheet-head { gap: 4px; }
+.sheet-head h2 { flex: 1; min-width: 0; }
+.set-back { margin-left: -8px; }
+.set-nav { flex-direction: column; gap: 8px; overflow-x: hidden; overflow-y: auto; padding: 16px; border: 0; }
+.set-nav .set-grp { margin: 12px 4px 0; font: 700 12px/1.4 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.set-card { display: grid; border-radius: 16px; background: var(--panel2); overflow: hidden; }
+.set-nav button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); font-size: 15px; font-weight: 500; text-align: left; justify-content: flex-start; }
+.set-card > button + button:not([hidden]) { border-top: 1px solid var(--line); }
+.set-nav button > span { flex: 1; min-width: 0; }
+.set-nav button .ic { width: 20px; height: 20px; color: var(--fg2); }
+.set-nav button .chev { width: 18px; height: 18px; color: var(--muted); }
+.set-nav .sv { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.set-nav button:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.set-nav button[aria-current="true"] { background: transparent; border-color: transparent; color: var(--fg); }
+.set-nav .set-me { min-height: 72px; padding: 12px 14px; border-radius: 16px; background: var(--panel2); }
+.set-me .set-av .av { width: 44px; height: 44px; font-size: 15px; }
+.set-me-t { display: grid; gap: 2px; }
+.set-me-t b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-me-t small { font-size: 13px; color: var(--muted); }
+.set-ver { margin: 12px 4px 0; font: 500 12px/1.4 var(--mono); color: var(--muted); }
+.set-ver:empty { display: none; }
+@media (max-width: 699.98px) {
+  .set.at-home .set-body { display: none; }
+  .set:not(.at-home) .set-nav { display: none; }
+  .set.at-home .set-nav { flex: 1; min-height: 0; }
+  .sheet[data-mode="settings"] .sheet-body { height: 92dvh; }
+  .set-body .set-h { display: none; }
+  .set-body { padding-top: 12px; }
+}
+@media (min-width: 700px) {
+  .set-nav { padding: 14px 12px; gap: 6px; border-right: 1px solid var(--line); }
+  .set-nav .chev, .set-nav .sv { display: none; }
+  .set-nav button { min-height: 44px; border-radius: var(--r2); }
+  .set-card { background: transparent; gap: 2px; }
+  .set-card > button + button:not([hidden]) { border-top: 0; }
+  .set-nav button[aria-current="true"] { background: var(--panel2); }
+  .set-nav .set-me[aria-current="true"], .set-nav .set-me { background: var(--panel2); }
+}
+
+/* treść sekcji: wiersze na kartach, przełączniki po prawej */
+.set-body .switch, .set-body .checklist label, .set-body .field { margin: 0 0 6px; padding: 10px 14px; min-height: 52px; border-radius: 14px; background: var(--panel2); color: var(--fg); font-size: 15px; }
+.set-body .field { display: grid; gap: 8px; padding: 12px 14px; }
+.set-body .field select, .set-body .field input { background: var(--panel); border: 1px solid var(--line); min-height: 44px; }
+.set-body .checklist { gap: 0; }
+.set-body #listenList, .set-body #optNoteCats { grid-template-columns: 1fr; }
+.set-body .checklist label { white-space: normal; }
+.set-body .switch input[type="checkbox"], .set-body .checklist input[type="checkbox"] {
+  order: 9; margin: 0 0 0 auto; flex: none; width: 46px; height: 28px; border-radius: 14px; appearance: none; -webkit-appearance: none;
+  position: relative; background: var(--line2); cursor: pointer; transition: background-color .15s; }
+.set-body .switch input[type="checkbox"]::before, .set-body .checklist input[type="checkbox"]::before {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .15s; }
+.set-body .switch input[type="checkbox"]:checked, .set-body .checklist input[type="checkbox"]:checked { background: var(--accent); }
+.set-body .switch input[type="checkbox"]:checked::before, .set-body .checklist input[type="checkbox"]:checked::before { transform: translateX(18px); }
+.set-body .switch input[type="checkbox"]:disabled, .set-body .checklist input[type="checkbox"]:disabled { opacity: .55; cursor: default; }
+.set-body .switch input:focus-visible, .set-body .checklist input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.set-body .checklist .sw { flex: none; width: 10px; height: 10px; }
+.set-body .hint { margin: 2px 4px 12px; font-size: 13px; }
+.set-body .checklist > .hint { margin: 2px 4px 10px; }
+.set-body h3 { margin: 22px 4px 8px; }
+.set-body details.adv { margin: 6px 0; padding: 4px 14px; border-radius: 14px; background: var(--panel2); }
+.set-body details.adv .switch { background: transparent; padding-left: 0; padding-right: 0; margin: 0; }
+.set-body .boom, .set-body .natbox { border: 0; padding: 0; }
+.set-body .row { margin: 10px 0; }
+.set-body .meter { margin: 0 4px 6px; }
+.set-body .me { margin: 4px 4px 12px; color: var(--fg2); }
+@media (prefers-reduced-motion: reduce) { .set-body input[type="checkbox"], .set-body input[type="checkbox"]::before { transition: none; } }
+.set-nav .set-me > .set-av { flex: none; }
+.set-nav .set-me > .set-me-t { text-align: left; }
+.set-body .checklist label .hint { margin: 0 0 0 -4px; font-size: 13px; }

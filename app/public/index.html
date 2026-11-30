@@ -240,18 +240,30 @@
   <div id="sheet" class="sheet" hidden>
     <div class="sheet-body">
       <div class="sheet-head">
+        <button id="setBack" class="icon set-back" type="button" aria-label="Wróć do listy ustawień" hidden><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
         <h2 id="sheetTitle">Ustawienia</h2>
         <button id="sheetClose" class="icon" aria-label="Zamknij"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div id="sheetSettings" class="set">
         <!-- ustawienia podzielone na sekcje (jak w panelu administracyjnym): po lewej lista, po prawej treść -->
         <nav class="set-nav" id="setNav" aria-label="Sekcje ustawień">
-          <button type="button" data-sec="listen"><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><span>Słuchanie</span></button>
-          <button type="button" data-sec="audio"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>Dźwięk i mikrofon</span></button>
-          <button type="button" data-sec="view"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>Widok i czytanie</span></button>
-          <button type="button" data-sec="notify"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Powiadomienia</span></button>
-          <button type="button" data-sec="account"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Konto</span></button>
-          <button type="button" data-sec="admin" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Administrator</span></button>
+          <button type="button" class="set-me" data-sec="account"><span class="set-av" id="setAv"></span><span class="set-me-t"><b id="setMeName"></b><small id="setMeRole"></small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+          <h3 class="set-grp">Słuchanie i mówienie</h3>
+          <div class="set-card">
+            <button type="button" data-sec="listen"><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><span>Słuchanie</span><small class="sv" id="svListen"></small><svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+            <button type="button" data-sec="audio"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>Dźwięk i mikrofon</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <h3 class="set-grp">Wygląd i powiadomienia</h3>
+          <div class="set-card">
+            <button type="button" data-sec="view"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>Widok i czytanie</span><small class="sv" id="svView"></small><svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+            <button type="button" data-sec="notify"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Powiadomienia</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <h3 class="set-grp">Konto</h3>
+          <div class="set-card">
+            <button type="button" data-sec="account" class="set-acc"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Konto i uprawnienia</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+            <button type="button" data-sec="admin" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Administrator</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <p class="set-ver" id="setVer"></p>
         </nav>
         <div class="set-body" id="setBody">
         <section class="set-sec" data-sec="listen" data-title="Słuchanie" hidden>

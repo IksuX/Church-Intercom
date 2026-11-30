@@ -1,4 +1,4 @@
-# Interkom 0.58.0
+# Interkom 0.58.1
 
 Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i mówienie przez przycisk (push-to-talk). Działa w przeglądarce na telefonie, tablecie i komputerze, bez instalowania aplikacji. Serwer stoi lokalnie, więc internet nie jest potrzebny w trakcie nabożeństwa.
 
@@ -24,11 +24,11 @@ Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i m�
 
 ## Instalacja
 
-1. Skopiuj folder na serwer, np.: `scp interkom-0.58.0.zip user@IP_SERWERA:~`
+1. Skopiuj folder na serwer, np.: `scp interkom-0.58.1.zip user@IP_SERWERA:~`
 2. Na serwerze:
    ```bash
    sudo apt install -y unzip
-   unzip interkom-0.58.0.zip && cd interkom
+   unzip interkom-0.58.1.zip && cd interkom
    sudo ./install.sh
    ```
 3. Instalator zainstaluje Dockera i zada dwa pytania. Na końcu wypisze adres i PIN-y.
@@ -770,6 +770,13 @@ Aplikacja 1.6.0, iPhone i Android.
 - Wyłączysz to w ⚙️ → Dźwięk i mikrofon → „Przycisk „Mów” na ekranie blokady”.
 
 **Limity nadawania.** Przycisk słuchawek, pilot i pauza na ekranie blokady włączają mikrofon bez przytrzymywania, więc łatwo go zapomnieć wyłączyć. Panel → **Ogólne → Mówienie przyciskiem**: wyłączenie po czasie (domyślnie 60 s), po ciszy (8 s) i sygnał przypominający (co 10 s). Do tego sygnały przy włączeniu, wyłączeniu i wyłączeniu samoczynnym, a na karcie odtwarzacza iPhone'a „🔴 MÓWISZ – kanał”. W głośnym miejscu ciszy nie zawsze da się rozpoznać – wtedy działa limit czasu. Dodatkowo limit pilnuje **serwer** (gdyby telefon się zawiesił): tryb włącz/wyłącz – limit + 5 s, przytrzymany przycisk i aplikacje starsze niż 1.6.0 – trzykrotność limitu. Limity nie dotyczą kłódki ani przycisku na ekranie strony.
+
+## 0.58.1
+
+Poprawki nowego wyglądu po pierwszym teście na telefonie:
+
+- **Przycisk „Mów” ma zawsze ten sam rozmiar.** Wcześniej napis „Przytrzymaj i mów” zawijał się do dwóch linii, a „MÓWISZ” mieścił się w jednej, więc przycisk zmieniał wysokość, a w trakcie mówienia dochodził pulsujący pierścień. Teraz wysokość jest stała (92 px, w okienku czatu i w poziomie mniej), a mówienie widać po czerwonym kolorze i jasnej obwódce w środku przycisku.
+- **Ustawienia jak w makiecie.** Na telefonie najpierw lista: karta z Twoim imieniem i rolą, potem grupy „Słuchanie i mówienie”, „Wygląd i powiadomienia” i „Konto”, z podglądem wartości (np. „3 z 6” kanałów, motyw). Sekcja otwiera się w głąb, ze strzałką powrotu. Opcje są na kartach, z przełącznikami po prawej. Na tablecie i komputerze lista grup jest po lewej, treść po prawej.
 
 ## 0.58.0
 

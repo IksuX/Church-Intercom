@@ -2075,6 +2075,7 @@ function openSheet(which) {
   sh.classList.toggle('pop', pop);
   if (pop) { const r = $('#btnMenu').getBoundingClientRect(); sh.style.setProperty('--pop-top', `${Math.round(r.bottom + 6)}px`); sh.style.setProperty('--pop-right', `${Math.max(8, Math.round(innerWidth - r.right))}px`); }
   $('#sheetSettings').hidden = which !== 'settings';
+  $('#setBack').hidden = true;
   $('#sheetPeople').hidden = which !== 'people';
   if (!splitOn()) $('#sheetPlan').hidden = which !== 'plan';
   $('#sheetTitle').textContent = { people: 'Kto jest online', plan: 'Plan nabożeństwa', settings: 'Ustawienia' }[which];
@@ -2083,9 +2084,13 @@ function openSheet(which) {
   else { renderSettings(); if (!$('#pcoAdmin').hidden) wsSend({ t: 'pcoPlans' }); showSetSec(); }
 }
 // ---- ustawienia w sekcjach ----
+// telefon: najpierw lista sekcji w grupach (jak w ustawieniach systemu), sekcja otwiera się „w głąb” ze strzałką powrotu
+const setNarrow = window.matchMedia('(max-width: 699.98px)');
 function showSetSec(key) {
   const nav = $('#setNav');
   nav.querySelector('[data-sec="admin"]').hidden = $('#adminBox').hidden;
+  const home = !key && setNarrow.matches;
+  renderSetHome();
   if (!key) { try { key = localStorage.getItem('ik-setsec') || ''; } catch {} }
   if (!key || nav.querySelector(`[data-sec="${key}"]`)?.hidden) key = 'listen';
   $$('#setBody .set-sec').forEach((x) => (x.hidden = x.dataset.sec !== key));
@@ -2093,8 +2098,24 @@ function showSetSec(key) {
   nav.querySelector('[data-sec="' + key + '"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   $('#setBody').scrollTop = 0;
   try { localStorage.setItem('ik-setsec', key); } catch {}
+  const deep = !home && setNarrow.matches;
+  $('#sheetSettings').classList.toggle('at-home', home);
+  $('#setBack').hidden = !deep;
+  $('#sheetTitle').textContent = deep ? ($(`#setBody .set-sec[data-sec="${key}"]`)?.dataset.title || 'Ustawienia') : 'Ustawienia';
+  if (home) nav.scrollTop = 0;
+}
+function renderSetHome() {
+  if (!S.me) return;
+  $('#setAv').innerHTML = avatar(S.me.pid, S.me.name);
+  $('#setMeName').textContent = S.me.name;
+  $('#setMeRole').textContent = roleName(S.me.role);
+  const n = S.channels.filter((c) => S.listen.has(c.id) || c.id === S.broadcast).length;
+  $('#svListen').textContent = `${n} z ${S.channels.length}`;
+  $('#svView').textContent = { dark: 'ciemny', light: 'jasny', system: 'jak w systemie' }[S.opt.theme || 'dark'];
+  $('#setVer').textContent = $('#ver').textContent.replace('Wersja', 'Interkom');
 }
 $$('#setNav button').forEach((b) => (b.onclick = () => showSetSec(b.dataset.sec)));
+$('#setBack').onclick = () => showSetSec('');
 // ---- motyw: ciemny (domyślny), jasny albo jak w systemie; zapamiętany na tym urządzeniu ----
 const sysLight = window.matchMedia('(prefers-color-scheme: light)');
 const themeNow = () => { const t = S.opt.theme || 'dark'; return t === 'system' ? (sysLight.matches ? 'light' : 'dark') : t; };
