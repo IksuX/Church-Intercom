@@ -9,7 +9,7 @@ body.admin { overflow-y: auto; }
 .a-link { color: var(--info); text-decoration: none; font-size: 14px; }
 .a-top button { padding: 6px 12px; font-size: 14px; }
 
-.a-tabs { position: sticky; top: 49px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.a-tabs { position: sticky; top: calc(49px + var(--safe-t)); z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); scrollbar-width: none; }
 .a-tabs::-webkit-scrollbar { display: none; }
 .a-tabs button { flex: none; border-radius: 999px; background: transparent; color: var(--muted); padding: 8px 14px; }
 .a-tabs button[aria-selected="true"] { color: var(--fg); background: var(--panel2); border-color: var(--accent); }
@@ -148,7 +148,7 @@ body.admin { overflow-y: auto; }
 
 /* 0.24 – kopia ustawień */
 .btn-file { display: inline-flex; align-items: center; cursor: pointer; border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 10px 14px; }
-.btn-file:hover { border-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .btn-file:hover { border-color: var(--accent); } }
 .br-colors { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .br-colors button { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
 .br-colors button.sel { border-color: var(--fg); }
@@ -182,9 +182,9 @@ body.admin { overflow-y: auto; }
 @media (min-width: 960px) {
   #aMain:not([hidden]) { display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100dvh; }
   .a-top { grid-column: 1 / -1; }
-  .a-tabs { flex-direction: column; align-self: start; top: 49px; height: calc(100dvh - 49px); overflow-y: auto; padding: 14px 10px; gap: 2px; border-bottom: 0; border-right: 1px solid var(--line); }
+  .a-tabs { flex-direction: column; align-self: start; top: calc(49px + var(--safe-t)); height: calc(100dvh - 49px - var(--safe-t)); overflow-y: auto; padding: 14px 10px; gap: 2px; border-bottom: 0; border-right: 1px solid var(--line); }
   .a-tabs button { text-align: left; border-radius: 10px; border-color: transparent; padding: 10px 12px; }
-  .a-tabs button:hover { color: var(--fg); background: var(--panel2); }
+  @media (hover: hover) and (pointer: fine) { .a-tabs button:hover { color: var(--fg); background: var(--panel2); } }
   .a-tabs button[aria-selected="true"] { border-color: transparent; box-shadow: inset 3px 0 0 var(--accent); }
   .a-body { width: 100%; margin: 0; padding: 20px 28px 120px; max-width: 900px; }
 }

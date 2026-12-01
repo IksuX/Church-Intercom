@@ -1,4 +1,4 @@
-# Interkom 0.58.1
+# Interkom 0.58.2
 
 Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i mówienie przez przycisk (push-to-talk). Działa w przeglądarce na telefonie, tablecie i komputerze, bez instalowania aplikacji. Serwer stoi lokalnie, więc internet nie jest potrzebny w trakcie nabożeństwa.
 
@@ -24,11 +24,11 @@ Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i m�
 
 ## Instalacja
 
-1. Skopiuj folder na serwer, np.: `scp interkom-0.58.1.zip user@IP_SERWERA:~`
+1. Skopiuj folder na serwer, np.: `scp interkom-0.58.2.zip user@IP_SERWERA:~`
 2. Na serwerze:
    ```bash
    sudo apt install -y unzip
-   unzip interkom-0.58.1.zip && cd interkom
+   unzip interkom-0.58.2.zip && cd interkom
    sudo ./install.sh
    ```
 3. Instalator zainstaluje Dockera i zada dwa pytania. Na końcu wypisze adres i PIN-y.
@@ -770,6 +770,16 @@ Aplikacja 1.6.0, iPhone i Android.
 - Wyłączysz to w ⚙️ → Dźwięk i mikrofon → „Przycisk „Mów” na ekranie blokady”.
 
 **Limity nadawania.** Przycisk słuchawek, pilot i pauza na ekranie blokady włączają mikrofon bez przytrzymywania, więc łatwo go zapomnieć wyłączyć. Panel → **Ogólne → Mówienie przyciskiem**: wyłączenie po czasie (domyślnie 60 s), po ciszy (8 s) i sygnał przypominający (co 10 s). Do tego sygnały przy włączeniu, wyłączeniu i wyłączeniu samoczynnym, a na karcie odtwarzacza iPhone'a „🔴 MÓWISZ – kanał”. W głośnym miejscu ciszy nie zawsze da się rozpoznać – wtedy działa limit czasu. Dodatkowo limit pilnuje **serwer** (gdyby telefon się zawiesił): tryb włącz/wyłącz – limit + 5 s, przytrzymany przycisk i aplikacje starsze niż 1.6.0 – trzykrotność limitu. Limity nie dotyczą kłódki ani przycisku na ekranie strony.
+
+## 0.58.2
+
+Strona na telefonie zachowuje się bardziej jak aplikacja (zasady ze skilla `mobile-native` Emila Kowalskiego). Zmiany są tylko w stronie, więc nie trzeba przebudowywać aplikacji:
+
+- **Każdy przycisk reaguje od razu przy dotknięciu** – lekko się wciska. Wcześniej robiły to tylko „Mów”, szybkie wiadomości i mikser, a zakładki, ikonki i kłódka nie dawały żadnego sygnału.
+- **Podświetlenie nie zostaje po tapnięciu.** Efekty najechania myszką działają tylko przy myszce; na ekranie dotykowym przycisk nie wygląda już na „wciąż wybrany”.
+- **Przytrzymanie przycisku nie zaznacza napisu** ani nie otwiera dymka iOS (także na „Mów”). Treść czatu da się dalej zaznaczać i kopiować.
+- **Pola i listy wyboru mają na telefonie co najmniej 16 px**, więc iOS nie przybliża strony po dotknięciu (np. lista „Bufor”).
+- Tekst nie powiększa się po obróceniu telefonu, tapnięcie nie czeka na ewentualne podwójne, kolor paska stanu od startu zgadza się z ciemnym motywem, a zakładki panelu admina nie chowają się pod wcięciem ekranu iPhone'a.
 
 ## 0.58.1
 

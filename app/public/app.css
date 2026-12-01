@@ -41,14 +41,24 @@
 ::selection { background: var(--accent-line); color: var(--fg); }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); caret-color: var(--accent);
   font: 16px/1.45 var(--font); overscroll-behavior: none; font-variant-numeric: tabular-nums; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* tekst nie rośnie po obróceniu telefonu */
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 1px solid var(--line); background: var(--panel2); border-radius: var(--r2); padding: 10px 14px; transition: background-color .15s, border-color .15s, transform .1s; }
-button:hover { border-color: var(--line2); }
+/* Telefon: przycisk reaguje od razu przy dotknięciu (błysk przeglądarki jest wyłączony), przytrzymanie nie zaznacza napisu
+   ani nie otwiera dymka iOS, tapnięcie nie czeka na podwójne. :where() – własne :active (np. .ptt, .quick) mają pierwszeństwo. */
+button, a, summary, [role="button"] { touch-action: manipulation; }
+button, .tab, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:where(button:not(:disabled)):active { transform: scale(.97); }
+/* hover tylko przy myszce – na ekranie dotykowym podświetlenie zostawało po tapnięciu */
+@media (hover: hover) and (pointer: fine) { button:hover { border-color: var(--line2); } }
+/* iOS przybliża stronę, gdy pole ma mniej niż 16 px, i jej nie oddala */
+/* (mniejsze listy z własnym rozmiarem – .pb-buf, .colhead – są poprawione na końcu pliku) */
+@media (pointer: coarse) { input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: max(16px, 1em); } }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); font-weight: 600; }
 button.danger { border-color: var(--urgent-line); color: var(--urgent-fg); }
 button.icon { background: transparent; border: 0; padding: 6px 8px; font-size: 18px; color: var(--fg2); display: inline-flex; align-items: center; gap: 6px; }
-button.icon:hover { color: var(--fg); }
+@media (hover: hover) and (pointer: fine) { button.icon:hover { color: var(--fg); } }
 button.big { width: 100%; padding: 14px; font-size: 18px; }
 input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r2); padding: 12px; outline: none; }
 input::placeholder { color: var(--muted); opacity: 1; }
@@ -415,7 +425,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .col-resize::after, .row-resize::after { content: ""; position: absolute; border-radius: 2px; background: transparent; transition: background .15s; }
 .col-resize::after { top: 50%; left: 50%; width: 4px; height: 32px; margin: -16px 0 0 -2px; }
 .row-resize::after { left: 50%; top: 50%; width: 32px; height: 4px; margin: -2px 0 0 -16px; }
-.col-resize:hover::after, .row-resize:hover::after { background: var(--line2); }
+@media (hover: hover) and (pointer: fine) { .col-resize:hover::after, .row-resize:hover::after { background: var(--line2); } }
 .col-resize.drag::after, .row-resize.drag::after, .col-resize:focus-visible::after, .row-resize:focus-visible::after { background: var(--accent); }
 body.split-on .split > .col-resize { display: block; }
 .planpane .row-resize { display: block; }
@@ -449,7 +459,8 @@ input[type="range"] { height: 32px; }
 .msg.text:has(.mention.me) { border-color: #facc15; box-shadow: 0 0 0 2px color-mix(in srgb, #facc15 35%, transparent); }
 .mentionbox { display: grid; gap: 2px; max-height: 40dvh; overflow-y: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; box-shadow: 0 -8px 24px #0007; }
 .mentionbox button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 8px; min-height: 44px; }
-.mentionbox button.sel, .mentionbox button:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.mentionbox button.sel { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+@media (hover: hover) and (pointer: fine) { .mentionbox button:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); } }
 .mentionbox .av { width: 28px; height: 28px; }
 .mentionbox .mn { display: grid; min-width: 0; }
 .mentionbox small { color: var(--muted); font-size: 12px; }
@@ -536,7 +547,7 @@ html.native #micBox, html.native #spkRow, html.native #btnSpkTest, html.native #
 .app-links .al-h { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
 .app-links .al-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .app-badge { display: inline-flex; align-items: center; gap: 10px; min-width: 190px; padding: 7px 14px 7px 10px; border-radius: 10px; background: #000; border: 1px solid #555; color: #fff; text-decoration: none; line-height: 1.1; }
-.app-badge:hover { border-color: #aaa; }
+@media (hover: hover) and (pointer: fine) { .app-badge:hover { border-color: #aaa; } }
 .app-badge svg { width: 24px; height: 24px; flex: none; }
 .app-badge small { display: block; font-size: 10px; letter-spacing: .02em; opacity: .85; }
 .app-badge b { display: block; font-size: 16px; font-weight: 600; }
@@ -568,7 +579,7 @@ body.cols .feed { padding: 10px 12px; }
 
 /* słuchanie kanałów – widoczne na zakładkach i nad rozmową */
 .tab .li { margin-left: 7px; font-size: 13px; padding: 2px 3px; margin-right: -6px; border-radius: 6px; cursor: pointer; }
-.tab .li:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+@media (hover: hover) and (pointer: fine) { .tab .li:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); } }
 .tab.muted .badge, .tab.muted .li { text-decoration: none; display: inline-block; }
 .listenbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: color-mix(in srgb, var(--warn, var(--warn)) 16%, var(--panel)); border-bottom: 1px solid color-mix(in srgb, var(--warn, var(--warn)) 55%, transparent); font-size: 14px; }
 .listenbar span { flex: 1; min-width: 0; }
@@ -583,7 +594,7 @@ body.cols .feed { padding: 10px 12px; }
 .tab .li.pop { animation: lipop .6s ease-out; }
 @keyframes lipop { 0% { transform: scale(1); } 35% { transform: scale(1.7); } 100% { transform: scale(1); } }
 .tab .li.fixed { cursor: default; }
-.tab .li.fixed:hover { background: none; }
+@media (hover: hover) and (pointer: fine) { .tab .li.fixed:hover { background: none; } }
 
 /* ===== okienko czatu (jeden kanał) ===== */
 .mini-only, button.icon.mini-only { display: none; }
@@ -664,7 +675,7 @@ html.pip #main { display: flex; flex-direction: column; height: 100dvh; }
 .quickrow .quick { flex: 1; min-width: 0; }
 .quick button { border-radius: var(--r2); color: var(--fg); font-weight: 500; background: var(--panel); border-color: var(--line); display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .quick button::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--t); }
-.quick button:hover { border-color: var(--line2); }
+@media (hover: hover) and (pointer: fine) { .quick button:hover { border-color: var(--line2); } }
 .urgentbtn { position: relative; flex: none; width: 96px; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 1px; padding: 6px 8px; border-radius: var(--r); border: 1px solid var(--urgent-line); background: var(--urgent-bg); color: var(--urgent); font-weight: 700; letter-spacing: .04em; line-height: 1.1; user-select: none; -webkit-user-select: none; touch-action: none; }
 .urgentbtn .ic { width: 18px; height: 18px; }
 .urgentbtn small { font: 400 11px/1.2 var(--mono); letter-spacing: .02em; color: var(--urgent-fg); opacity: .8; }
@@ -745,7 +756,7 @@ html.pip #main { display: flex; flex-direction: column; height: 100dvh; }
   .rail .tabs { flex-direction: column; flex: 0 1 auto; overflow-x: hidden; overflow-y: auto; padding: 0; border: 0; background: none; gap: 3px; min-height: 0; }
   .rail .tab { display: flex; align-items: center; width: 100%; text-align: left; padding: 9px 10px; border-color: transparent; color: var(--fg2); }
   .rail .tab.muted { color: var(--muted); }
-  .rail .tab:hover { background: var(--panel); }
+  @media (hover: hover) and (pointer: fine) { .rail .tab:hover { background: var(--panel); } }
   .rail .tab[aria-selected="true"] { border-color: var(--accent-line); background: var(--accent-bg); color: var(--fg); }
   .rail .tab .badge { margin-left: auto; }
   .rail .tab .li { margin-left: auto; margin-right: 0; }
@@ -755,16 +766,17 @@ html.pip #main { display: flex; flex-direction: column; height: 100dvh; }
   .rail-split { display: block; position: relative; cursor: row-resize; touch-action: none; border-radius: 4px; }
   .rail-split::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); }
   .rail-split::after { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 4px; margin: -2px 0 0 -16px; border-radius: 2px; background: var(--line2); }
-  .rail-split:hover::after, .rail-split.drag::after, .rail-split:focus-visible::after { background: var(--accent); }
+  .rail-split.drag::after, .rail-split:focus-visible::after { background: var(--accent); }
+  @media (hover: hover) and (pointer: fine) { .rail-split:hover::after { background: var(--accent); } }
   .comm > .col-resize { display: block; }
   .rail-people li.pm-open { background: var(--panel2); }
   .rail-ph { width: 100%; background: none; border: 0; border-radius: var(--r2); cursor: pointer; }
   .rail-ph span { text-transform: none; letter-spacing: 0; font-family: var(--font); font-size: 12px; color: var(--accent-text); }
-  .rail-ph:hover { background: var(--panel); }
+  @media (hover: hover) and (pointer: fine) { .rail-ph:hover { background: var(--panel); } }
   .rail-people ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 1px; }
   .rail-people li { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: var(--r2); font-size: 14px; min-width: 0; }
   .rail-people li.callable { cursor: pointer; }
-  .rail-people li.callable:hover { background: var(--panel); }
+  @media (hover: hover) and (pointer: fine) { .rail-people li.callable:hover { background: var(--panel); } }
   .rail-people .av { width: 24px; height: 24px; }
   .rail-people .rp-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rail-people .rp-st { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 11px/1.3 var(--mono); color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
@@ -799,7 +811,7 @@ html.pip #main { display: flex; flex-direction: column; height: 100dvh; }
 .set-nav::-webkit-scrollbar { display: none; }
 .set-nav button { flex: none; display: inline-flex; align-items: center; gap: 8px; border-color: transparent; background: transparent; color: var(--fg2); padding: 8px 12px; font-size: 14px; border-radius: var(--r2); }
 .set-nav button .ic { width: 18px; height: 18px; }
-.set-nav button:hover { background: var(--panel2); }
+@media (hover: hover) and (pointer: fine) { .set-nav button:hover { background: var(--panel2); } }
 .set-nav button[aria-current="true"] { background: var(--accent-bg); border-color: var(--accent-line); color: var(--fg); }
 .set-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px calc(20px + var(--safe-b)); overscroll-behavior: contain; }
 .sheet .set-h { font: 600 19px/1.3 var(--font); letter-spacing: -.01em; text-transform: none; color: var(--fg); margin: 16px 0 10px; }
@@ -885,7 +897,7 @@ html.pip #main { display: flex; flex-direction: column; height: 100dvh; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; }
 .set-body button:not(.icon):not(.primary):not(.danger), #sheetPlan button:not(.primary):not(.danger), .row > button:not(.primary):not(.danger) {
   background: var(--panel2); border-color: var(--line); color: var(--fg); }
-.set-body button:not(.icon):not(.primary):not(.danger):hover { border-color: var(--line2); }
+@media (hover: hover) and (pointer: fine) { .set-body button:not(.icon):not(.primary):not(.danger):hover { border-color: var(--line2); } }
 .set-body button .ic, #sheetPlan button .ic, .callbox button .ic, .planctl button .ic, .adminlink .ic, .helplink .ic { width: 18px; height: 18px; flex: none; }
 .set-body button.danger { background: transparent; border-color: var(--urgent-line); color: var(--urgent); }
 .set-body button.primary, .planctl button.primary, .callbox button.primary { font-weight: 600; }
@@ -910,3 +922,6 @@ body.mic-live .toast { top: calc(56px + var(--micbar-h, 40px)); }
 .privcard h2 { margin: 0 0 10px; font-size: 20px; }
 .privcard p { margin: 0 0 10px; line-height: 1.45; }
 .privcard .primary { width: 100%; margin-top: 6px; }
+
+/* telefon: listy wyboru min. 16 px – inaczej iOS przybliża stronę po dotknięciu */
+@media (pointer: coarse) { .pb-buf select, .colhead select { font-size: 16px; } }

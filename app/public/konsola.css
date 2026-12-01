@@ -45,7 +45,7 @@ body { -webkit-font-smoothing: antialiased; }
 .top-id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
 .top-id #orgName { font-size: 16px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-st { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 0; margin: 0; border: 0; background: none; border-radius: 6px; color: var(--muted); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
-.top-st:hover { color: var(--fg2); }
+@media (hover: hover) and (pointer: fine) { .top-st:hover { color: var(--fg2); } }
 .top-st .ic { display: none; }
 .top .top-st .dot { width: auto; height: auto; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; letter-spacing: 0; color: var(--urgent); }
 .top .top-st .dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
@@ -56,7 +56,7 @@ body { -webkit-font-smoothing: antialiased; }
 .top .top-st .dot.on::after { content: "Połączono" !important; color: var(--muted); }
 .top-st .st-sep { color: var(--muted); }
 .top > button.icon, .top .menu-btn { flex: none; width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 12px; justify-content: center; color: var(--fg2); }
-.top > button.icon:hover { background: var(--panel); color: var(--fg); }
+@media (hover: hover) and (pointer: fine) { .top > button.icon:hover { background: var(--panel); color: var(--fg); } }
 .top > button.icon .ic { width: 22px; height: 22px; }
 .top > button[aria-expanded="true"] { background: var(--panel2); color: var(--fg); }
 .top > .live-badge { flex: none; min-width: 0; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--talk) 18%, var(--bg)); color: color-mix(in srgb, var(--talk) 55%, #fff); font: 700 12px/1 var(--font); letter-spacing: .08em; max-width: 34vw; }
@@ -74,7 +74,7 @@ body { -webkit-font-smoothing: antialiased; }
 /* menu ☰ */
 .topmenu { position: absolute; top: calc(100% + 6px); right: 8px; z-index: 40; width: min(300px, calc(100vw - 16px)); padding: 6px; display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: var(--shadow); }
 .topmenu > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--r2); background: transparent; color: var(--fg); font-size: 15px; font-weight: 500; text-align: left; text-decoration: none; }
-.topmenu > button:hover, .topmenu > a:hover { background: var(--panel2); }
+@media (hover: hover) and (pointer: fine) { .topmenu > button:hover, .topmenu > a:hover { background: var(--panel2); } }
 .topmenu > a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border-radius: var(--r2); color: var(--fg); font-size: 15px; font-weight: 500; text-decoration: none; }
 .topmenu .ic { width: 20px; height: 20px; color: var(--fg2); }
 .topmenu .tm-val { margin-left: auto; color: var(--muted); font-size: 13px; font-family: var(--mono); }
@@ -232,7 +232,7 @@ html.mini .ptt, html.mini .pttlock { height: 56px; }
 .set-nav button .ic { width: 20px; height: 20px; color: var(--fg2); }
 .set-nav button .chev { width: 18px; height: 18px; color: var(--muted); }
 .set-nav .sv { color: var(--muted); font-size: 14px; white-space: nowrap; }
-.set-nav button:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+@media (hover: hover) and (pointer: fine) { .set-nav button:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); } }
 .set-nav button[aria-current="true"] { background: transparent; border-color: transparent; color: var(--fg); }
 .set-nav .set-me { min-height: 72px; padding: 12px 14px; border-radius: 16px; background: var(--panel2); }
 .set-me .set-av .av { width: 44px; height: 44px; font-size: 15px; }
