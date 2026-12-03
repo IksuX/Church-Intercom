@@ -1,4 +1,4 @@
-# Interkom 0.58.2
+# Interkom 0.59.0
 
 Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i mówienie przez przycisk (push-to-talk). Działa w przeglądarce na telefonie, tablecie i komputerze, bez instalowania aplikacji. Serwer stoi lokalnie, więc internet nie jest potrzebny w trakcie nabożeństwa.
 
@@ -24,11 +24,11 @@ Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i m�
 
 ## Instalacja
 
-1. Skopiuj folder na serwer, np.: `scp interkom-0.58.2.zip user@IP_SERWERA:~`
+1. Skopiuj folder na serwer, np.: `scp interkom-0.59.0.zip user@IP_SERWERA:~`
 2. Na serwerze:
    ```bash
    sudo apt install -y unzip
-   unzip interkom-0.58.2.zip && cd interkom
+   unzip interkom-0.59.0.zip && cd interkom
    sudo ./install.sh
    ```
 3. Instalator zainstaluje Dockera i zada dwa pytania. Na końcu wypisze adres i PIN-y.
@@ -770,6 +770,14 @@ Aplikacja 1.6.0, iPhone i Android.
 - Wyłączysz to w ⚙️ → Dźwięk i mikrofon → „Przycisk „Mów” na ekranie blokady”.
 
 **Limity nadawania.** Przycisk słuchawek, pilot i pauza na ekranie blokady włączają mikrofon bez przytrzymywania, więc łatwo go zapomnieć wyłączyć. Panel → **Ogólne → Mówienie przyciskiem**: wyłączenie po czasie (domyślnie 60 s), po ciszy (8 s) i sygnał przypominający (co 10 s). Do tego sygnały przy włączeniu, wyłączeniu i wyłączeniu samoczynnym, a na karcie odtwarzacza iPhone'a „🔴 MÓWISZ – kanał”. W głośnym miejscu ciszy nie zawsze da się rozpoznać – wtedy działa limit czasu. Dodatkowo limit pilnuje **serwer** (gdyby telefon się zawiesił): tryb włącz/wyłącz – limit + 5 s, przytrzymany przycisk i aplikacje starsze niż 1.6.0 – trzykrotność limitu. Limity nie dotyczą kłódki ani przycisku na ekranie strony.
+
+## 0.59.0 (aplikacja 1.8.0)
+
+Wybór mikrofonu i wyjścia dźwięku:
+
+- **Aplikacja (iPhone i Android, 1.8.0).** W ⚙️ → Dźwięk i mikrofon jest teraz wybór urządzeń. iPhone: mikrofon z listy (telefon, słuchawki przewodowe, Bluetooth, USB), głośnik albo słuchawka przy uchu, gdy nie ma słuchawek, i przycisk **„Wybierz wyjście (AirPlay / Bluetooth)…”**, który otwiera systemowe okno wyboru (dowolnego wyjścia z listy iOS aplikacji nie daje). Android: jedna lista (głośnik, słuchawka przy uchu, słuchawki przewodowe, Bluetooth), bo w trybie rozmowy Android przełącza mikrofon i dźwięk razem. Wybór jest zapamiętany w telefonie i wraca po ponownym podłączeniu słuchawek. Ze starszą aplikacją sekcja się nie pokazuje.
+- **Przeglądarka: wybrane wyjście dotyczy też rozmów.** Wybór „Głośnik / słuchawki” działał na sygnały i test, a głosy rozmówców potrafiły grać dalej na wyjściu systemowym. Teraz wyjście jest ustawiane wprost na każdym głosie i ponownie po zmianie urządzeń (np. gdy słuchawki Bluetooth przejdą w tryb rozmowy). Pod listą widać, gdzie naprawdę grają rozmowy. Komunikatów czytanych na głos przeglądarka nie pozwala przekierować – grają na wyjściu systemowym.
+- **iPhone: „Sposób mówienia przyciskiem”.** Zamiast nieaktywnej listy jest opis: iOS przekazuje z przycisków słuchawek i Bluetooth tylko naciśnięcie, bez puszczenia, więc działa wyłącznie „naciśnij – mów, naciśnij – koniec”.
 
 ## 0.58.2
 

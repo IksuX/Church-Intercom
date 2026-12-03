@@ -275,12 +275,23 @@
         <section class="set-sec" data-sec="audio" data-title="Dźwięk i mikrofon" hidden>
           <h3 class="set-h">Dźwięk i mikrofon</h3>
         <div id="audioBox">
+          <div id="natDev" class="natbox" hidden>
+            <label class="field" id="ndMicRow">Mikrofon
+              <select id="ndMic"></select></label>
+            <label class="field" id="ndOutRow">Bez słuchawek dźwięk gra przez
+              <select id="ndOut"><option value="speaker">Głośnik telefonu</option><option value="receiver">Słuchawkę przy uchu</option></select></label>
+            <label class="field" id="ndRouteRow">Urządzenie dźwięku (mikrofon i wyjście)
+              <select id="ndRoute"></select></label>
+            <p class="hint" id="ndNow"></p>
+            <div class="row" id="ndPickRow"><button type="button" id="ndPick"><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg> Wybierz wyjście (AirPlay / Bluetooth)…</button></div>
+            <p class="hint" id="ndHint"></p>
+          </div>
           <div id="natBox" class="natbox" hidden>
             <p class="hint">Aplikacja: rozmowy działają też przy zablokowanym ekranie i w kieszeni.</p>
             <label class="switch"><input type="checkbox" id="nbMedia"> Mów przyciskiem na słuchawkach / Bluetooth i pauzą na ekranie blokady</label>
             <label class="switch"><input type="checkbox" id="nbVol"> Mów przyciskiem głośności telefonu</label>
             <label class="switch" id="nbLiveRow" hidden><input type="checkbox" id="nbLive"> Przycisk „Mów” na ekranie blokady</label>
-            <label class="field">Sposób mówienia przyciskiem
+            <label class="field" id="nbModeRow">Sposób mówienia przyciskiem
               <select id="nbMode"><option value="hold">Przytrzymaj i mów</option><option value="toggle">Naciśnij – mów, naciśnij – koniec</option></select></label>
             <div class="row"><button id="nbLearn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> Naucz przycisk PTT</button><span class="hint" id="nbKey"></span></div>
             <p class="hint" id="nbHint"></p>
@@ -308,6 +319,7 @@
           </div>
           <label class="field" id="spkRow">Głośnik / słuchawki
             <select id="optSpk"></select></label>
+          <p class="hint" id="spkState" hidden></p>
           <div class="row" id="devMoreRow" hidden><button type="button" id="devMore"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Pokaż wszystkie urządzenia</button><button type="button" id="spkPick" hidden><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg> Wybierz inne wyjście…</button></div>
           <p class="hint" id="devMoreHint" hidden>Przeglądarka pokazuje pełną listę mikrofonów i wyjść dopiero po zgodzie na mikrofon. Kliknij przycisk i zezwól (mikrofon zostanie od razu zamknięty). Najlepiej wybierz „Zezwalaj zawsze” – wtedy lista będzie pełna od razu.</p>
           <p class="hint" id="spkHint" hidden>Na iPhonie i iPadzie wyjście dźwięku wybierasz w Centrum sterowania (ikona AirPlay) – przeglądarka nie może go zmienić.</p>

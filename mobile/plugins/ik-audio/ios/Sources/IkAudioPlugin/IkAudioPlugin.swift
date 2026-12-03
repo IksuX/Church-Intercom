@@ -24,6 +24,9 @@ public class IkAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "beep", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "forgetPcoLogin", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getAudioDevices", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAudioDevice", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pickOutput", returnType: CAPPluginReturnPromise),
     ]
 
     private var volumeObs: NSKeyValueObservation?
@@ -32,6 +35,7 @@ public class IkAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     override public func load() {
         Task { @MainActor [weak self] in
             IkEngine.shared.emit = { [weak self] name, data in self?.notifyListeners(name, data: data, retainUntilConsumed: true) }
+            IkRoutes.emit = { [weak self] name, data in self?.notifyListeners(name, data: data) }
         }
         watchVolume()
         Task { @MainActor in IkLive.end() } // karta po poprzednim uruchomieniu (np. aplikację zamknął system)
@@ -102,6 +106,28 @@ public class IkAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             if let media { IkEngine.shared.mediaButtons = media }
             if let live, live != IkLive.enabled { IkEngine.shared.setLive(live) }
             call.resolve()
+        }
+    }
+
+    // ---------------- mikrofon i wyjście dźwięku ----------------
+    @objc func getAudioDevices(_ call: CAPPluginCall) {
+        Task { @MainActor in call.resolve(IkRoutes.state()) }
+    }
+
+    /// micId: UID wejścia ("" = automatycznie); output: "speaker" | "receiver" (bez słuchawek)
+    @objc func setAudioDevice(_ call: CAPPluginCall) {
+        let mic = call.getString("micId"), out = call.getString("output")
+        Task { @MainActor in
+            if let mic { IkRoutes.micUid = mic; IkRoutes.applyMic() }
+            if let out { IkRoutes.setSpeaker(out != "receiver") }
+            call.resolve(IkRoutes.state())
+        }
+    }
+
+    @objc func pickOutput(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if IkRoutes.showPicker(in: self.bridge?.viewController?.view) { call.resolve() }
+            else { call.reject("Nie udało się otworzyć wyboru wyjścia – użyj ikony AirPlay w Centrum sterowania.") }
         }
     }
 

@@ -1,4 +1,4 @@
-# Interkom – aplikacja na iPhone i Android (1.7.0)
+# Interkom – aplikacja na iPhone i Android (1.8.0)
 
 Aplikacja to „opakowanie” zwykłej strony interkomu (ten sam wygląd, logowanie, czat, powiadomienia),
 ale **dźwięk obsługuje natywnie** (LiveKit), dzięki czemu:
@@ -62,7 +62,7 @@ Zmiany w samej stronie (serwer) **nie wymagają** przebudowy aplikacji – aplik
 
 ### Wersja i numer kompilacji
 
-- **Wersja** (`CFBundleShortVersionString` / `versionName`) = `version` z `mobile/package.json` (teraz 1.7.0).
+- **Wersja** (`CFBundleShortVersionString` / `versionName`) = `version` z `mobile/package.json` (teraz 1.8.0).
 - **Numer kompilacji** (`CFBundleVersion` / `versionCode`) jest w pliku `mobile/build-number`. Przed **każdym**
   archiwum do TestFlight i każdym nowym APK: `npm run bump-build` (podnosi numer o 1 i od razu wpisuje go do projektów
   iOS i Android). App Store Connect odrzuca kompilację z numerem, który już był. Zmieniony `build-number` dołącz do commita.
@@ -143,6 +143,20 @@ Ustawienia: w aplikacji **Ustawienia → Dźwięk → Przyciski** (widoczne tylk
 | Przyciski głośności | gdy ekran włączony | gdy aplikacja na ekranie; zmienia też głośność |
 
 Krótkie naciśnięcie (< 0,35 s) w trybie „przytrzymaj” na Androidzie działa jak włącz/wyłącz.
+
+## Mikrofon i wyjście dźwięku
+
+Od 1.8.0: **Ustawienia → Dźwięk i mikrofon** (na górze, tylko w aplikacji). Wybór jest zapamiętany w telefonie
+i wraca, gdy urządzenie się ponownie podłączy.
+
+| | Android | iPhone |
+|---|---|---|
+| Mikrofon | razem z wyjściem (jedna lista) | lista wejść: telefon, słuchawki przewodowe, Bluetooth, USB |
+| Wyjście | głośnik, słuchawka przy uchu, przewodowe, Bluetooth | bez słuchawek: głośnik albo słuchawka przy uchu; inne wyjście – przycisk „Wybierz wyjście (AirPlay / Bluetooth)…” (systemowe okno) |
+
+Android w trybie rozmowy przełącza mikrofon i dźwięk razem (ograniczenie systemu). iOS nie pozwala aplikacji
+wybrać dowolnego wyjścia z listy – stąd systemowe okno wyboru, to samo co ikona AirPlay w Centrum sterowania.
+Kod: `IkRoutes.swift`, `IkRoutes.kt`.
 
 ## Jak to działa (dla ciekawych)
 

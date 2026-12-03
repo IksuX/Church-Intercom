@@ -754,6 +754,7 @@ async function renderDevices() {
   $('#spkPick').hidden = !pickable;
   if (pickable && !showOut && canPickOutput()) $('#spkRow').hidden = false;
   for (const [id, k] of [['#optEc', 'ec'], ['#optNs', 'ns'], ['#optAgc', 'agc']]) $(id).checked = k === 'ec' ? ecOn() : S.opt[k] !== false;
+  if (!NAT) sinkAll();
   renderMixer();
 }
 // Zmiana mikrofonu / przetwarzania: LiveKit podmienia ścieżkę, zachowując wyciszenie (nikt nie zacznie nadawać przypadkiem)
@@ -782,11 +783,32 @@ function applyCtxSink() {
   ctxSinkFor = want;
   actx.setSinkId(want).catch((err) => { ctxSinkFor = null; console.warn('wyjście dźwięku (Web Audio)', err); });
 }
+// Wybrane wyjście nakładamy sami na KAŻDY element <audio> (głosy, transmisja, test) – nie polegamy tylko na LiveKit:
+// element głosu powstaje przy subskrypcji, a przeglądarka potrafi wrócić do wyjścia domyślnego (np. gdy słuchawki
+// Bluetooth przełączą się w tryb rozmowy po otwarciu mikrofonu albo zmieni się lista urządzeń)
+const AUDIO_ELS = 'audio[data-pid], audio[data-prog], audio[data-proglocal], #spkTest';
+function sinkEl(el) {
+  if (!el?.setSinkId) return;
+  const want = S.opt.spkId || '';
+  if ((el.sinkId || '') === want || (!want && el.sinkId === 'default')) return;
+  el.setSinkId(want).catch((err) => console.warn('wyjście dźwięku', err)).finally(renderSinkState);
+}
+const sinkAll = () => { for (const el of document.querySelectorAll(AUDIO_ELS)) sinkEl(el); renderSinkState(); };
+// w ustawieniach: gdzie naprawdę grają rozmowy (wartość odczytana z elementów głosu, nie z ustawienia)
+function renderSinkState() {
+  const p = $('#spkState'); if (!p) return;
+  const els = [...document.querySelectorAll('audio[data-pid]:not([data-prog])')];
+  if (!els.length || !canPickOutput() || $('#spkRow').hidden) { p.hidden = true; return; }
+  const want = S.opt.spkId || '';
+  const bad = els.filter((el) => (el.sinkId || '') !== want && !(want === '' && el.sinkId === 'default'));
+  p.hidden = false;
+  p.textContent = bad.length ? `⚠ Rozmowy (${bad.length} z ${els.length}) grają jeszcze na innym wyjściu – wybierz urządzenie ponownie albo odśwież listę.` : '✓ Rozmowy, transmisja i sygnały grają na wybranym wyjściu. Komunikaty czytane na głos przeglądarka zawsze odtwarza na wyjściu systemowym.';
+}
 async function applySpeaker() {
   store.set('opt', S.opt);
   const id = S.opt.spkId || 'default';
   try { await S.room?.switchActiveDevice('audiooutput', id); } catch (err) { console.warn(err); }
-  for (const el of document.querySelectorAll('audio[data-pid], audio[data-prog], #spkTest')) el.setSinkId?.(id).catch(() => {});
+  sinkAll();
   ctxSinkFor = null; applyCtxSink();
 }
 // Przeglądarki (zwłaszcza Safari) potrafią zmienić identyfikator urządzenia po ponownym uruchomieniu – zapamiętujemy też
@@ -911,7 +933,11 @@ $('#btnSpkTest').onclick = async () => {
   el.src = URL.createObjectURL(encodeWav(f)); el.volume = Math.min(1, volLevel());
   try { if (S.opt.spkId && el.setSinkId) await el.setSinkId(S.opt.spkId); await el.play(); } catch (err) { sysMsg('Test dźwięku nie powiódł się: ' + (err?.message || err)); }
 };
-navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (!$('#sheet').hidden && !$('#sheetSettings').hidden) renderDevices(); });
+// zmiana urządzeń (podłączenie słuchawek, Bluetooth w trybie rozmowy): odnajdź wybrane wyjście i nałóż je ponownie
+navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
+  if (!NAT) { await resolveDevices(); if (S.opt.spkId) { try { await S.room?.switchActiveDevice('audiooutput', S.opt.spkId); } catch {} sinkAll(); ctxSinkFor = null; applyCtxSink(); } }
+  if (!$('#sheet').hidden && !$('#sheetSettings').hidden) renderDevices();
+});
 // wskaźnik poziomu mikrofonu (z kopii mikrofonu, gdy otwarte są ustawienia)
 let meterLvl = 0;
 function meterFeed(f) {
@@ -939,6 +965,7 @@ async function connectVoice() {
       const el = track.attach();
       el.dataset.pid = p.identity;
       el.volume = Math.min(1, volLevel());
+      sinkEl(el); // wybrane wyjście – jawnie, także gdy LiveKit go nie przeniósł
       document.body.appendChild(el);
       gate(p);
     })
@@ -985,6 +1012,7 @@ async function nativeConnect() {
     });
     NAT.addListener('program', (e) => { if (prog.natLive === !!e.live) return; prog.natLive = !!e.live; renderProg(); });
     NAT.addListener('notice', (e) => sysMsg(e.message));
+    NAT.addListener('devices', () => { if (!$('#natDev').hidden) renderNativeDevices(); }); // podłączenie / odłączenie słuchawek
     NAT.addListener('talkEnded', (e) => onTalkLimit(e.reason)); // aplikacja sama wyłączyła mikrofon (cisza / limit czasu)
     NAT.addListener('forceMute', (e) => e.limit ? onTalkLimit('max') : onModMuted(e.by || 'Reżyser')); // gdy strona spała – aplikacja przekazuje po wybudzeniu
     NAT.addListener('moveTo', (e) => onModMoved(e.channel, e.by || 'Reżyser', false));
@@ -1001,16 +1029,59 @@ async function nativeConnect() {
 async function renderNativeButtons() {
   if (!NAT) return;
   $('#natBox').hidden = false;
+  renderNativeDevices();
   let b = {};
   try { b = await NAT.getButtons(); } catch {}
   $('#nbMedia').checked = b.media !== false; $('#nbVol').checked = !!b.volume; $('#nbLiveRow').hidden = b.live === undefined; $('#nbLive').checked = b.live !== false; $('#nbMode').value = b.mode || 'hold';
   $('#nbLearn').hidden = $('#nbKey').hidden = b.platform === 'ios';
-  $('#nbMode').disabled = b.platform === 'ios'; if (b.platform === 'ios') $('#nbMode').value = 'toggle';
+  // iPhone daje z przycisków słuchawek / Bluetooth / pauzy tylko pojedyncze naciśnięcie (bez puszczenia) – „przytrzymaj” jest
+  // tam niewykonalne, więc zamiast nieaktywnego wyboru pokazujemy tylko opis trybu (w podpowiedzi poniżej)
+  $('#nbModeRow').hidden = b.platform === 'ios'; if (b.platform === 'ios') $('#nbMode').value = 'toggle';
   $('#nbKey').textContent = b.keyName ? `Przycisk PTT: ${b.keyName}` : 'Brak przypisanego przycisku PTT';
   $('#nbHint').textContent = b.platform === 'ios'
-    ? `iPhone: przyciski słuchawek i Bluetooth (także pilot PTT) oraz pauza na ekranie blokady działają w trybie „naciśnij – mów, naciśnij ponownie – koniec” – również przy zablokowanym ekranie. Przyciski głośności – tylko gdy aplikacja jest na ekranie. ${guardHint()} Karta na ekranie blokady: stuknij ją, odblokuj telefon i przytrzymaj duży przycisk „Mów”.`
+    ? `iPhone: przyciski słuchawek i Bluetooth (także pilot PTT) oraz pauza na ekranie blokady działają zawsze w trybie „naciśnij – mów, naciśnij ponownie – koniec” (iOS nie przekazuje aplikacji puszczenia przycisku, więc „przytrzymaj i mów” nie jest możliwe) – również przy zablokowanym ekranie. Przyciski głośności – tylko gdy aplikacja jest na ekranie. ${guardHint()} Karta na ekranie blokady: stuknij ją, odblokuj telefon i przytrzymaj duży przycisk „Mów”.`
     : `Android: przytrzymanie działa dla przycisków słuchawek, Bluetooth i przypisanego przycisku PTT – także przy zablokowanym ekranie. Przyciski głośności – gdy ekran jest włączony. ${guardHint()} W powiadomieniu Interkomu jest przycisk „Mów” – otwiera duży przycisk do przytrzymania, także bez odblokowania telefonu.`;
 }
+// ---- mikrofon i wyjście dźwięku (tylko aplikacja; starsza wersja aplikacji nie ma tych funkcji – wtedy sekcja ukryta) ----
+async function renderNativeDevices() {
+  const box = $('#natDev');
+  if (!NAT || typeof NAT.getAudioDevices !== 'function') { box.hidden = true; return; }
+  let d;
+  try { d = await NAT.getAudioDevices(); } catch { box.hidden = true; return; }
+  box.hidden = false;
+  const ios = d.platform === 'ios';
+  $('#ndMicRow').hidden = $('#ndOutRow').hidden = $('#ndPickRow').hidden = !ios;
+  $('#ndRouteRow').hidden = ios;
+  const o = (id, name) => `<option value="${esc(id)}">${esc(name)}</option>`;
+  if (ios) {
+    const ins = d.inputs || [];
+    $('#ndMic').innerHTML = o('', 'Automatycznie') + ins.map((i) => o(i.id, i.name)).join('')
+      + (d.micId && !ins.some((i) => i.id === d.micId) ? o(d.micId, 'Wybrany wcześniej (niepodłączony)') : '');
+    $('#ndMic').value = d.micId || '';
+    $('#ndMic').disabled = !ins.length;
+    $('#ndOut').value = d.output === 'receiver' ? 'receiver' : 'speaker';
+    $('#ndNow').textContent = ins.length || d.currentOut
+      ? `Teraz: mikrofon – ${d.currentMicName || 'nieużywany'}; dźwięk – ${d.currentOut || '—'}.`
+      : '';
+    $('#ndHint').textContent = (ins.length ? '' : 'Lista mikrofonów pojawi się po połączeniu z głosem (gdy możesz mówić). ')
+      + 'Podłączone słuchawki iPhone wybiera sam. Inne wyjście (AirPlay, drugie słuchawki Bluetooth) wybierzesz przyciskiem powyżej albo w Centrum sterowania. Mikrofon słuchawek Bluetooth przełącza je w tryb rozmowy (dźwięk mono) – z „Mikrofonem telefonu” grają w jakości muzycznej.';
+  } else {
+    const devs = d.devices || [];
+    $('#ndRoute').innerHTML = o('auto', 'Automatycznie (słuchawki, gdy są podłączone)') + devs.map((x) => o(x.id, x.name)).join('')
+      + (d.route && d.route !== 'auto' && !devs.some((x) => x.id === d.route) ? o(d.route, 'Wybrane wcześniej (niepodłączone)') : '');
+    $('#ndRoute').value = d.route || 'auto';
+    $('#ndRoute').disabled = !d.connected;
+    $('#ndNow').textContent = d.currentName ? `Teraz: ${d.currentName}.` : '';
+    $('#ndHint').textContent = (d.connected ? '' : 'Lista pojawi się po połączeniu z głosem. ')
+      + 'Mikrofon i dźwięk przełączają się razem: słuchawki przewodowe i Bluetooth mówią i grają przez siebie, głośnik i słuchawka przy uchu – przez mikrofon telefonu.'
+      + (S.opt.hiFi ? ' Przy „jakości muzycznej” Android może sam wybierać wyjście.' : '');
+  }
+}
+const setNatDev = (o) => NAT?.setAudioDevice?.(o).then(renderNativeDevices).catch((e) => sysMsg('Nie udało się zmienić urządzenia: ' + (e?.message || e)));
+$('#ndMic').onchange = (e) => setNatDev({ micId: e.target.value });
+$('#ndOut').onchange = (e) => setNatDev({ output: e.target.value });
+$('#ndRoute').onchange = (e) => setNatDev({ route: e.target.value });
+$('#ndPick').onclick = () => NAT?.pickOutput?.().catch((e) => sysMsg(e?.message || 'Nie udało się otworzyć wyboru wyjścia.'));
 function guardHint() { const g = S.session?.talkGuard || { max: 60, silence: 8 }; return `Mikrofon włączony bez przytrzymywania wyłącza się sam ${g.silence ? `po ${g.silence} s ciszy i ` : ''}najpóźniej po ${g.max} s.`; }
 const saveButtons = () => NAT?.setButtons({ media: $('#nbMedia').checked, volume: $('#nbVol').checked, mode: $('#nbMode').value, live: $('#nbLive').checked }).catch(() => {});
 $('#nbMedia').onchange = saveButtons; $('#nbVol').onchange = saveButtons; $('#nbMode').onchange = saveButtons; $('#nbLive').onchange = saveButtons;
@@ -1120,7 +1191,7 @@ function progAttach(track) {
   else { try { track.setAudioContext(undefined); } catch {} }
   const el = track.attach();
   el.dataset.pid = prog.cfg.id; el.dataset.prog = '1';
-  if (S.opt.spkId) el.setSinkId?.(S.opt.spkId).catch(() => {});
+  sinkEl(el);
   document.body.appendChild(el);
   progLevel(); renderProg();
 }
@@ -1235,7 +1306,7 @@ function progLocalMaybeOn() {
     lo.el.muted = true;
     lo.src = actx.createMediaStreamSource(lo.stream); lo.gain = actx.createGain(); lo.gain.gain.value = 0;
     lo.src.connect(lo.gain); lo.gain.connect(actx.destination);
-  } else if (S.opt.spkId) lo.el.setSinkId?.(S.opt.spkId).catch(() => {});
+  } else sinkEl(lo.el);
   document.body.appendChild(lo.el);
   lo.el.play().catch(() => {});
   progLevel(); progMeas.last = null;
@@ -1983,6 +2054,7 @@ function unlockAudio() {
     actx.resume();
     progUseCtx();
     applyCtxSink();
+    if (!NAT) sinkAll();
     if (S.micPub && !micRelease()) ensureCapture();
     if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(''); speechSynthesis.speak(u); }
   } catch {}
@@ -2155,6 +2227,7 @@ function renderSettings() {
   const myNicks = S.users.get(S.me?.id)?.nicks || [];
   if (document.activeElement !== $('#optNicks')) $('#optNicks').value = myNicks.join(', ');
   renderDevices();
+  if (NAT) renderNativeDevices(); // aktualna trasa dźwięku (mogły się podłączyć słuchawki)
   // wskaźnik poziomu; gdy mikrofon był zamknięty (komputer), po jego otwarciu przeglądarka odsłania pełną listę urządzeń
   if (canTalk() && S.micPub) { unlockAudio(); micPreview().then(() => { if (!$('#sheet').hidden && !$('#sheetSettings').hidden) renderDevices(); }); }
   renderNoteCats();

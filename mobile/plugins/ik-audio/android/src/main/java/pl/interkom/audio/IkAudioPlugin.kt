@@ -119,6 +119,18 @@ class IkAudioPlugin : Plugin(), IkEngine.Listener {
         call.resolve()
     }
 
+    // ---------------- urządzenie dźwięku ----------------
+    @PluginMethod fun getAudioDevices(call: PluginCall) { scope.launch { call.resolve(IkRoutes.state()) } }
+
+    /** route: "auto" | "speaker" | "earpiece" | "wired" | "bluetooth" */
+    @PluginMethod
+    fun setAudioDevice(call: PluginCall) {
+        val r = call.getString("route") ?: return call.reject("brak urządzenia")
+        scope.launch { IkRoutes.set(r); call.resolve(IkRoutes.state()) }
+    }
+
+    @PluginMethod fun pickOutput(call: PluginCall) { call.reject("Na Androidzie urządzenie wybierasz z listy.") }
+
     @PluginMethod
     fun learnButton(call: PluginCall) {
         val ms = (call.getInt("timeoutMs") ?: 10000).toLong()

@@ -64,7 +64,7 @@ final class IkEngine: NSObject, RoomDelegate {
         setupRemoteCommands()
         watchApp()
         requestNotifications()
-        AudioManager.shared.isSpeakerOutputPreferred = true // głośnik, gdy nie ma słuchawek
+        IkRoutes.start() // głośnik albo słuchawka przy uchu (bez słuchawek) i wybrany mikrofon – z ustawień
         if #available(iOS 17.0, *) { AudioManager.shared.duckingLevel = .min } // obróbka głosu iPhone'a jak najmniej ścisza odtwarzacz transmisji
         applySession()
         // wcześniejsza wersja testowa (AirPods) mogła zostawić mikrofon wyciszony w systemie – zawsze odciszamy
@@ -116,9 +116,11 @@ final class IkEngine: NSObject, RoomDelegate {
         guard want else { return }
         let s = AVAudioSession.sharedInstance()
         do {
-            try s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay])
+            let opts: AVAudioSession.CategoryOptions = IkRoutes.speaker ? [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay] : [.allowBluetoothA2DP, .allowAirPlay]
+            try s.setCategory(.playAndRecord, mode: .default, options: opts)
             try s.setActive(true)
         } catch { NSLog("[ik] sesja dźwięku: \(error)") }
+        IkRoutes.applyMic()
         progPlayer.restart()
     }
 
@@ -141,6 +143,7 @@ final class IkEngine: NSObject, RoomDelegate {
             try await AudioManager.shared.setRecordingAlwaysPreparedMode(true)
             let pub = try await r.localParticipant.setMicrophone(enabled: true)
             if !talking { try await pub?.mute() }
+            IkRoutes.applyMic() // sesja jest już w trybie nagrywania – teraz da się wybrać mikrofon
         } catch {
             emit?("notice", ["message": "Brak dostępu do mikrofonu – zezwól w Ustawienia → Interkom."])
         }

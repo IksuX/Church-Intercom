@@ -12,5 +12,6 @@ object IkPrefs {
     var live: Boolean get() = p.getBoolean("live", true); set(v) = p.edit().putBoolean("live", v).apply() // przycisk „Mów” w powiadomieniu
     var mode: String get() = p.getString("mode", "hold") ?: "hold"; set(v) = p.edit().putString("mode", v).apply()
     var keyCode: Int get() = p.getInt("keyCode", -1); set(v) = p.edit().putInt("keyCode", v).apply()
+    var route: String get() = p.getString("route", "auto") ?: "auto"; set(v) = p.edit().putString("route", v).apply() // urządzenie dźwięku (IkRoutes)
     var keyName: String get() = p.getString("keyName", "") ?: ""; set(v) = p.edit().putString("keyName", v).apply()
 }

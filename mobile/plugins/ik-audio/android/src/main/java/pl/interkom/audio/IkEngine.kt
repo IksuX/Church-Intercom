@@ -126,6 +126,7 @@ object IkEngine {
         emitState("connecting")
         r.connect(url, token, ConnectOptions(autoSubscribe = true))
         emitState("connected")
+        IkRoutes.attach(r) // wybrane urządzenie dźwięku (głośnik / słuchawka / przewodowe / Bluetooth)
         if (opts.canTalk) prepareMic()
         IkService.start(app)
         startBeat()
@@ -143,6 +144,7 @@ object IkEngine {
     }
 
     private fun disconnectRoom() {
+        IkRoutes.detach()
         eventsJob?.cancel(); eventsJob = null
         try { room?.disconnect() } catch (_: Throwable) {}
         try { room?.release() } catch (_: Throwable) {}
