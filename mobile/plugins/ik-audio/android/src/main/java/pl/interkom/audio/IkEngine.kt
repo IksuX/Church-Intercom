@@ -94,7 +94,7 @@ object IkEngine {
     val isConnected get() = room?.state == Room.State.CONNECTED
 
     fun init(ctx: Context) {
-        if (!::app.isInitialized) { app = ctx.applicationContext; IkPrefs.init(app); createChannels() }
+        if (!::app.isInitialized) { app = ctx.applicationContext; IkPrefs.init(app); createChannels(); IkLog.start(app) }
     }
 
     private fun emit(name: String, data: JSObject = JSObject()) { scope.launch { listener?.onEvent(name, data) } }
@@ -125,6 +125,8 @@ object IkEngine {
         eventsJob = scope.launch { r.events.collect { onRoomEvent(it) } }
         emitState("connecting")
         r.connect(url, token, ConnectOptions(autoSubscribe = true))
+        IkLog.add(if (failedTries > 0) "połączono z serwerem głosu po $failedTries nieudanych próbach" else "połączono z serwerem głosu")
+        failedTries = 0
         emitState("connected")
         IkRoutes.attach(r) // wybrane urządzenie dźwięku (głośnik / słuchawka / przewodowe / Bluetooth)
         if (opts.canTalk) prepareMic()
@@ -137,7 +139,12 @@ object IkEngine {
         wanted = false
         if (talking) { if (hwTalk) hwTalk(false) else setMic(false, null) }
         beatJob?.cancel()
-        scope.launch(Dispatchers.IO) { post("/api/native/bye", JSONObject()) }
+        IkLog.add("rozłączono w aplikacji (wylogowanie albo wyłączenie głosu)")
+        val log = IkLog.take()
+        scope.launch(Dispatchers.IO) {
+            post("/api/native/beat", JSONObject().put("voice", opts.voice).put("prog", opts.prog).put("log", log)) // ostatnie zdarzenia, zanim zniknie sesja
+            post("/api/native/bye", JSONObject())
+        }
         disconnectRoom()
         IkService.stop(app)
         emitState("disconnected")
@@ -180,9 +187,10 @@ object IkEngine {
             is RoomEvent.TrackSubscribed, is RoomEvent.TrackPublished, is RoomEvent.TrackUnpublished,
             is RoomEvent.ParticipantConnected, is RoomEvent.ParticipantDisconnected, is RoomEvent.TrackMuted, is RoomEvent.TrackUnmuted -> applyGates()
             is RoomEvent.DataReceived -> if (e.topic == "ik") onServerData(String(e.data, Charsets.UTF_8))
-            is RoomEvent.Reconnecting -> emitState("reconnecting")
-            is RoomEvent.Reconnected -> { emitState("connected"); applyGates() }
+            is RoomEvent.Reconnecting -> { IkLog.add("połączenie przerwane – ponowne łączenie"); emitState("reconnecting") }
+            is RoomEvent.Reconnected -> { IkLog.add("połączenie wznowione"); emitState("connected"); applyGates() }
             is RoomEvent.Disconnected -> {
+                if (wanted) IkLog.add("rozłączono (${e.reason}${e.error?.let { ": ${it.message}" } ?: ""})")
                 emitState("disconnected")
                 if (wanted) scope.launch { delay(3000); if (wanted && room?.state != Room.State.CONNECTED) reconnect() }
             }
@@ -190,8 +198,14 @@ object IkEngine {
         }
     }
 
+    private var failedTries = 0
     private suspend fun reconnect() {
-        try { connect(url, token, session, server, opts) } catch (t: Throwable) { Log.w(TAG, "ponowne łączenie", t); scope.launch { delay(5000); if (wanted) reconnect() } }
+        try { connect(url, token, session, server, opts) } catch (t: Throwable) {
+            Log.w(TAG, "ponowne łączenie", t)
+            failedTries++ // co 5 s – do dziennika pierwsza próba i co dziesiąta, żeby nie wypchnąć innych zdarzeń
+            if (failedTries == 1 || failedTries % 10 == 0) IkLog.add("nie udało się połączyć (próba $failedTries): ${t.message}")
+            scope.launch { delay(5000); if (wanted) reconnect() }
+        }
     }
 
     // ---------------- kogo słychać ----------------
@@ -372,7 +386,10 @@ object IkEngine {
     }
 
     private suspend fun beat() {
-        val res = post("/api/native/beat", JSONObject().put("voice", opts.voice).put("prog", opts.prog)) ?: return
+        val log = IkLog.take()
+        val body = JSONObject().put("voice", opts.voice).put("prog", opts.prog)
+        if (log.length() > 0) body.put("log", log)
+        val res = post("/api/native/beat", body) ?: run { IkLog.putBack(log); return }
         val a = res.optJSONArray("hear")
         if (a != null) { val set = HashSet<String>(); for (i in 0 until a.length()) set.add(a.getString(i)); withContext(Dispatchers.Main) { hear = set; applyGates() } }
         res.optJSONObject("talkGuard")?.let { limits = IkTalkLimits.from(it) }

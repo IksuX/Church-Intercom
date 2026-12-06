@@ -64,6 +64,7 @@ final class IkEngine: NSObject, RoomDelegate {
         setupRemoteCommands()
         watchApp()
         requestNotifications()
+        IkLog.start()
         IkRoutes.start() // głośnik albo słuchawka przy uchu (bez słuchawek) i wybrany mikrofon – z ustawień
         if #available(iOS 17.0, *) { AudioManager.shared.duckingLevel = .min } // obróbka głosu iPhone'a jak najmniej ścisza odtwarzacz transmisji
         applySession()
@@ -76,6 +77,8 @@ final class IkEngine: NSObject, RoomDelegate {
         // naraz. Przy dwóch połączeniach dopisywała stereo tylko ścieżce transmisji, iOS odrzucał taki opis
         // („All codecs must share the same … parameters”) i biblioteka wracała do mono.
         try await r.connect(url: url, token: token, connectOptions: ConnectOptions(autoSubscribe: true), roomOptions: RoomOptions(singlePeerConnection: true))
+        IkLog.add(failedTries > 0 ? "połączono z serwerem głosu po \(failedTries) nieudanych próbach" : "połączono z serwerem głosu")
+        failedTries = 0
         emit?("state", ["state": "connected"])
         if !rendererAdded { AudioManager.shared.add(localAudioRenderer: recorder); rendererAdded = true }
         if opts.canTalk { await prepareMic() }
@@ -90,6 +93,8 @@ final class IkEngine: NSObject, RoomDelegate {
         IkLive.end()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         beatTask?.cancel()
+        IkLog.add("rozłączono w aplikacji (wylogowanie albo wyłączenie głosu)")
+        _ = await post("/api/native/beat", ["voice": opts.voice, "prog": opts.prog, "log": IkLog.take()]) // ostatnie zdarzenia, zanim zniknie sesja
         _ = await post("/api/native/bye", [:])
         await disconnectRoom()
         progPlayer.stop()
@@ -157,8 +162,12 @@ final class IkEngine: NSObject, RoomDelegate {
     nonisolated func room(_ room: Room, didUpdateConnectionState connectionState: ConnectionState, from oldConnectionState: ConnectionState) {
         Task { @MainActor in
             switch connectionState {
-            case .connected: self.emit?("state", ["state": "connected"]); self.applyGates(); self.refreshCards()
-            case .reconnecting: self.emit?("state", ["state": "reconnecting"]); self.refreshCards()
+            case .connected:
+                if oldConnectionState == .reconnecting { IkLog.add("połączenie wznowione") }
+                self.emit?("state", ["state": "connected"]); self.applyGates(); self.refreshCards()
+            case .reconnecting:
+                IkLog.add("połączenie przerwane – ponowne łączenie")
+                self.emit?("state", ["state": "reconnecting"]); self.refreshCards()
             case .disconnected:
                 self.emit?("state", ["state": "disconnected"])
                 if self.wanted { self.refreshCards() }
@@ -166,6 +175,10 @@ final class IkEngine: NSObject, RoomDelegate {
             default: break
             }
         }
+    }
+    nonisolated func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
+        let why = error.map { "\($0.type): \($0.localizedDescription)" } ?? "bez błędu"
+        Task { @MainActor in if self.wanted { IkLog.add("rozłączono (\(why))") } }
     }
     nonisolated func room(_ room: Room, participant: RemoteParticipant, didSubscribeTrack publication: RemoteTrackPublication) { Task { @MainActor in self.applyGates() } }
     nonisolated func room(_ room: Room, participant: RemoteParticipant, didPublishTrack publication: RemoteTrackPublication) { Task { @MainActor in self.applyGates() } }
@@ -177,12 +190,17 @@ final class IkEngine: NSObject, RoomDelegate {
         Task { @MainActor in self.onServerData(data) }
     }
 
+    private var failedTries = 0
     private func scheduleReconnect() {
         Task {
             try? await Task.sleep(nanoseconds: 3_000_000_000)
             guard wanted, room?.connectionState != .connected else { return }
             do { try await connect(url: url, token: token, session: session, server: server, opts: opts) }
-            catch { scheduleReconnect() }
+            catch {
+                failedTries += 1 // co 3 s – do dziennika pierwsza próba i co dziesiąta, żeby nie wypchnąć innych zdarzeń
+                if failedTries == 1 || failedTries % 10 == 0 { IkLog.add("nie udało się połączyć (próba \(failedTries)): \(error.localizedDescription)") }
+                scheduleReconnect()
+            }
         }
     }
 
@@ -423,7 +441,10 @@ final class IkEngine: NSObject, RoomDelegate {
     }
 
     private func beat() async {
-        guard let res = await post("/api/native/beat", ["voice": opts.voice, "prog": opts.prog]) else { refreshCards(); return }
+        let log = IkLog.take()
+        var body: [String: Any] = ["voice": opts.voice, "prog": opts.prog]
+        if !log.isEmpty { body["log"] = log }
+        guard let res = await post("/api/native/beat", body) else { IkLog.putBack(log); refreshCards(); return }
         if let ids = res["hear"] as? [String] { hear = Set(ids); applyGates() }
         if let g = res["talkGuard"] as? [String: Any] { limits = .from(g) }
         if let n = res["targetName"] as? String, !n.isEmpty { channelName = n }

@@ -1139,6 +1139,7 @@ async function prepareMic() {
 function shouldHear(uid) {
   if (!S.opt.voice || uid === S.me.id) return false;
   const u = S.users.get(uid);
+  if (S.myKey && u?.key === S.myKey) return false; // ja na innym urządzeniu (np. telefon obok komputera) – inaczej słyszę siebie z opóźnieniem
   if (S.wtarget.has(uid)) return true; // ktoś ma otwartą rozmowę prywatną ze mną – kanał audio gotowy
   const ch = S.talking.get(uid) || u?.target;
   if (isDm(ch)) return true; // szept dociera tylko do adresata

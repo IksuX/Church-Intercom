@@ -14,12 +14,19 @@ import io.livekit.android.room.Room
  */
 object IkRoutes {
     private var handler: AudioSwitchHandler? = null
-    private val onChange: (List<AudioDevice>, AudioDevice?) -> Unit = { _, _ -> apply(); emit() }
+    private var lastName = ""
+    private val onChange: (List<AudioDevice>, AudioDevice?) -> Unit = { _, sel ->
+        apply()
+        val name = handler?.selectedAudioDevice?.let { label(it) } ?: sel?.let { label(it) } ?: ""
+        if (name != lastName) { if (lastName.isNotEmpty()) IkLog.add("wyjście dźwięku: $lastName → ${name.ifEmpty { "brak" }}"); lastName = name }
+        emit()
+    }
 
     fun attach(room: Room) {
         detach()
         val h = room.audioSwitchHandler ?: return
         handler = h
+        lastName = h.selectedAudioDevice?.let { label(it) } ?: ""
         h.registerAudioDeviceChangeListener(onChange)
         apply()
     }

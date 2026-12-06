@@ -16,6 +16,7 @@ enum IkRoutes {
     static var emit: ((String, [String: Any]) -> Void)?
     private static var observing = false
     private static var picker: AVRoutePickerView?
+    private static var lastOut = ""
 
     /// Zapamiętany mikrofon (UID portu); pusty = automatycznie (jak wybierze iOS).
     static var micUid: String {
@@ -31,26 +32,42 @@ enum IkRoutes {
 
     static func start() {
         AudioManager.shared.isSpeakerOutputPreferred = speaker
-        applyMic()
+        applyMic(preferBluetooth: true)
         guard !observing else { return }
         observing = true
+        lastOut = outputs()
         NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { n in
             let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
             Task { @MainActor in
                 // nowe urządzenie albo zmiana kategorii (LiveKit przestawia sesję przy starcie mikrofonu) – wybrany mikrofon nakładamy ponownie
-                if reason == .newDeviceAvailable || reason == .categoryChange || reason == .routeConfigurationChange { applyMic() }
+                if reason == .newDeviceAvailable || reason == .categoryChange || reason == .routeConfigurationChange { applyMic(preferBluetooth: reason == .newDeviceAvailable) }
+                let out = outputs()
+                if out != lastOut { // do dziennika połączenia tylko faktyczna zmiana wyjścia
+                    IkLog.add("wyjście dźwięku: \(lastOut.isEmpty ? "?" : lastOut) → \(out.isEmpty ? "brak" : out) (\(IkLog.reason(reason)))")
+                    lastOut = out
+                }
                 emit?("devices", state())
             }
         }
     }
 
-    /// Nakłada zapamiętany mikrofon, jeśli jest dostępny i nie jest już używany. Brak urządzenia = iOS wybiera sam.
-    static func applyMic() {
+    /// Nakłada zapamiętany mikrofon, jeśli jest dostępny i nie jest już używany.
+    /// „Automatycznie” = wybór iOS, ale gdy słuchawki Bluetooth połączą się (ponownie), przełączamy na nie
+    /// (`preferBluetooth`). Bez tego po chwilowym zerwaniu połączenia AirPods dźwięk zostawał na głośniku telefonu.
+    /// Tylko przy pojawieniu się urządzenia – wybór w systemowym oknie (np. głośnik mimo słuchawek) nie jest cofany.
+    static func applyMic(preferBluetooth: Bool = false) {
         let s = AVAudioSession.sharedInstance()
         let uid = micUid
         guard s.category == .playAndRecord else { return } // lista wejść ma sens tylko w trybie nagrywania
         if uid.isEmpty {
-            if s.preferredInput != nil { try? s.setPreferredInput(nil) }
+            // słuchawki Bluetooth w trybie rozmowy są na liście wejść tylko w zwykłym trybie (w „jakości muzycznej” nie)
+            let bt = s.availableInputs?.first { $0.portType == .bluetoothHFP }
+            if preferBluetooth, let bt, s.currentRoute.inputs.first?.uid != bt.uid {
+                do { try s.setPreferredInput(bt); IkLog.add("słuchawki Bluetooth połączone – przełączam dźwięk na \(bt.portName)") }
+                catch { IkLog.add("nie udało się przełączyć na \(bt.portName): \(error.localizedDescription)") }
+            } else if let p = s.preferredInput, p.portType != .bluetoothHFP || bt == nil {
+                try? s.setPreferredInput(nil) // wcześniej wybrany mikrofon – wracamy do wyboru iOS
+            }
             return
         }
         // już ustawione – nie ustawiamy ponownie (zmiana trasy wywołuje powiadomienie, które wróciłoby tutaj)
@@ -90,6 +107,8 @@ enum IkRoutes {
         }
     }
 
+    private static func outputs() -> String { AVAudioSession.sharedInstance().currentRoute.outputs.map(outName).joined(separator: ", ") }
+
     static func state() -> [String: Any] {
         let s = AVAudioSession.sharedInstance()
         let ins: [[String: Any]] = (s.availableInputs ?? []).map { p in
@@ -102,7 +121,7 @@ enum IkRoutes {
             "currentMic": s.currentRoute.inputs.first?.uid ?? "",
             "currentMicName": s.currentRoute.inputs.first.map { $0.portType == .builtInMic ? "Mikrofon telefonu" : $0.portName } ?? "",
             "output": speaker ? "speaker" : "receiver",
-            "currentOut": s.currentRoute.outputs.map(outName).joined(separator: ", "),
+            "currentOut": outputs(),
             "canPick": true,
         ]
     }

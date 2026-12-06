@@ -1,4 +1,4 @@
-# Interkom – aplikacja na iPhone i Android (1.8.0)
+# Interkom – aplikacja na iPhone i Android (1.9.0)
 
 Aplikacja to „opakowanie” zwykłej strony interkomu (ten sam wygląd, logowanie, czat, powiadomienia),
 ale **dźwięk obsługuje natywnie** (LiveKit), dzięki czemu:
@@ -62,7 +62,7 @@ Zmiany w samej stronie (serwer) **nie wymagają** przebudowy aplikacji – aplik
 
 ### Wersja i numer kompilacji
 
-- **Wersja** (`CFBundleShortVersionString` / `versionName`) = `version` z `mobile/package.json` (teraz 1.8.0).
+- **Wersja** (`CFBundleShortVersionString` / `versionName`) = `version` z `mobile/package.json` (teraz 1.9.0).
 - **Numer kompilacji** (`CFBundleVersion` / `versionCode`) jest w pliku `mobile/build-number`. Przed **każdym**
   archiwum do TestFlight i każdym nowym APK: `npm run bump-build` (podnosi numer o 1 i od razu wpisuje go do projektów
   iOS i Android). App Store Connect odrzuca kompilację z numerem, który już był. Zmieniony `build-number` dołącz do commita.
@@ -157,6 +157,18 @@ i wraca, gdy urządzenie się ponownie podłączy.
 Android w trybie rozmowy przełącza mikrofon i dźwięk razem (ograniczenie systemu). iOS nie pozwala aplikacji
 wybrać dowolnego wyjścia z listy – stąd systemowe okno wyboru, to samo co ikona AirPlay w Centrum sterowania.
 Kod: `IkRoutes.swift`, `IkRoutes.kt`.
+
+Przy wyborze „automatycznie” słuchawki Bluetooth mają pierwszeństwo: gdy połączą się ponownie (np. AirPods po
+chwilowym zerwaniu), dźwięk i mikrofon wracają na nie same, zamiast zostać na głośniku telefonu (iPhone od 1.9.0,
+Android od 1.8.0). Wybór w systemowym oknie (np. głośnik mimo połączonych słuchawek) nie jest cofany.
+
+## Dziennik połączenia
+
+Od 1.9.0 aplikacja zapisuje zdarzenia połączenia: połączenie i rozłączenie z przyczyną, ponowne łączenie, nieudane
+próby, zmianę sieci (Wi-Fi / dane komórkowe / brak), przerwy w dźwięku od systemu (iPhone: połączenie telefoniczne,
+Siri) i zmianę wyjścia dźwięku. Zdarzenia czekają w telefonie (do 40) i idą do serwera przy najbliższym zgłoszeniu,
+także te sprzed zerwania. Na serwerze: `docker compose logs app | grep '\[połączenie\]'` – z imieniem osoby, godziną
+zdarzenia wg telefonu i opóźnieniem dostarczenia. Kod: `IkLog.swift`, `IkLog.kt`, `logDevice` w `server.js`.
 
 ## Jak to działa (dla ciekawych)
 

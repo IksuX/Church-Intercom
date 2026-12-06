@@ -21,7 +21,7 @@ import { systemInfo, helperInfo, requestAction, updateInfo } from './system.js';
 import { MixerModule } from './mixer/index.js';
 import { VOICE_PROMPT, VOICE_HOTWORDS, parseCommand } from './mixer/voice.js';
 
-const VERSION = '0.59.0';
+const VERSION = '0.60.0';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
@@ -1495,7 +1495,7 @@ function hearFor(id, n) {
   if (n.voice === false) return n.prog ? [PROGRAM_ID] : [];
   const out = [];
   for (const t of users.values()) {
-    if (!t.talking || t.id === id) continue;
+    if (!t.talking || t.id === id || pk(t) === n.key) continue; // własny głos z innego urządzenia tej samej osoby – słyszałaby siebie z opóźnieniem
     if (t.talkPeer) { if (t.talkPeer.key === n.key) out.push(t.id); continue; } // szept tylko do adresata
     if (listensTo(n.key, t.talking)) out.push(t.id);
   }
@@ -1534,6 +1534,19 @@ function nativeNotify(key, payload) {
   const ids = [...natives.entries()].filter(([, n]) => n.key === key && Date.now() - n.at < NATIVE_TTL).map(([id]) => id);
   nativeSend(ids, { t: 'notify', title: payload.title, body: payload.body, tag: payload.tag || '', vib: payload.vib || 'soft', urgent: !!payload.urgent });
 }
+// Dziennik połączenia z telefonu (rozłączenia, ponowne łączenie, zmiana sieci i wyjścia dźwięku). Telefon zbiera zdarzenia
+// i wysyła je przy najbliższym zgłoszeniu – także te sprzed zerwania połączenia. Trafiają do dziennika usługi
+// (docker compose logs app) z imieniem osoby, czasem zdarzenia wg telefonu i opóźnieniem dostarczenia.
+function logDevice(s, list) {
+  if (!Array.isArray(list)) return;
+  for (const e of list.slice(-50)) {
+    const msg = String(e?.m || '').replace(/[\r\n]+/g, ' ').slice(0, 300);
+    if (!msg) continue;
+    const ts = Number(e.ts) || Date.now(), late = Math.round((Date.now() - ts) / 1000);
+    const at = new Date(ts).toLocaleTimeString('pl-PL', { hour12: false });
+    console.log(`[połączenie] ${s.name} (${String(e.dev || 'telefon').slice(0, 40)}): ${at} ${msg}${late > 30 ? ` (dotarło po ${late} s)` : ''}`);
+  }
+}
 app.post('/api/native/beat', (req, res) => {
   const s = sessionFrom(req);
   if (!s) return res.status(401).json({ error: 'Sesja wygasła – otwórz aplikację i zaloguj się ponownie.' });
@@ -1541,6 +1554,7 @@ app.post('/api/native/beat', (req, res) => {
   const n = { key: sessionKey(s), at: Date.now(), voice: b.voice !== false, prog: !!b.prog, hear: prev?.hear ?? null };
   natives.set(s.id, n);
   const u = nativeUser(s);
+  logDevice(s, b.log);
   clearTimeout(u.goneTimer);
   push.touch(sessionKey(s), s.iat + SESSION_TTL_MS);
   if (!prev || prev.voice !== n.voice || prev.prog !== n.prog) n.hear = null; // ustawienia się zmieniły – wyślij listę od nowa
