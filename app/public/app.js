@@ -1817,15 +1817,15 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   if (e.repeat || Date.now() - lastStep < 400) return; // przytrzymanie klawisza nie przeskakuje kilku punktów
   lastStep = Date.now();
-  planStep(k === 'ArrowRight' || k === 'PageDown' ? 1 : -1);
+  planStep(k === 'ArrowRight' || k === 'PageDown' ? 1 : -1, `klawisz ${k}`);
 });
-function planStep(dir) {
-  if (S.perm.liveControl) return liveStep(dir);
+function planStep(dir, src = '') {
+  if (S.perm.liveControl) return liveStep(dir, null, src);
   // bez sterowania PC Live (punkt ustawiany ręcznie): sąsiedni punkt planu
   const items = (S.plan.items || []).filter((x) => x.type !== 'header');
   const i = items.findIndex((x) => x.id === S.plan.currentItemId);
   const t = items[i < 0 ? 0 : Math.min(items.length - 1, Math.max(0, i + dir))];
-  if (t) { wsSend({ t: 'planCurrent', itemId: t.id }); vibrate(20); }
+  if (t) { wsSend({ t: 'planCurrent', itemId: t.id, src, dev: liveDev() }); vibrate(20); }
 }
 window.addEventListener('blur', () => { if (!S.pttLocked && !boom.talk) stopTalk(); });
 
@@ -2644,7 +2644,7 @@ function renderPlanBar() {
 }
 function bindBar() {
   $('#planBar .pl-main').onclick = () => openSheet('plan');
-  $$('#planBar .pl-ctl button').forEach((b) => (b.onclick = () => liveStep(Number(b.dataset.dir), b)));
+  $$('#planBar .pl-ctl button').forEach((b) => (b.onclick = () => liveStep(Number(b.dataset.dir), b, 'pasek planu')));
 }
 // Sterowanie Planning Center Live: przycisk pokazuje, że polecenie poszło, i czeka na odpowiedź (zmiana planu albo błąd).
 // Wcześniej brak reakcji (np. zajęte poprzednie przełączenie, wolne PC) wyglądał tak, jakby przycisk nie działał.
@@ -2656,9 +2656,11 @@ function liveSent(btn) {
   liveWait = { btn, t: setTimeout(() => { liveDone(); toast({ channel: S.broadcast, fromName: 'Plan', text: 'Planning Center nie odpowiedział – sprawdź połączenie i spróbuj ponownie.', plan: true, urgent: true }); }, 12000) };
 }
 function liveDone() { if (!liveWait) return; clearTimeout(liveWait.t); if (liveWait.btn) { liveWait.btn.disabled = false; liveWait.btn.classList.remove('busy'); } liveWait = null; }
-function liveStep(dir, btn) { if (!wsSend({ t: 'liveStep', dir })) return liveOffline(); liveSent(btn); vibrate(20); }
+// src i dev trafiają tylko do dziennika serwera – żeby było wiadomo, czym przełączono punkt (np. pilot zamiast przycisku)
+const liveDev = () => (NAT ? `aplikacja ${window.Capacitor?.getPlatform?.() || ''}`.trim() : 'przeglądarka');
+function liveStep(dir, btn, src = '') { if (!wsSend({ t: 'liveStep', dir, src, dev: liveDev() })) return liveOffline(); liveSent(btn); vibrate(20); }
 function liveOffline() { toast({ channel: S.broadcast, fromName: 'Plan', text: 'Brak połączenia z serwerem – punktu nie przełączono.', plan: true, urgent: true }); }
-$$('#planCtl button').forEach((b) => (b.onclick = () => liveStep(Number(b.dataset.dir), b)));
+$$('#planCtl button').forEach((b) => (b.onclick = () => liveStep(Number(b.dataset.dir), b, 'przyciski planu')));
 // ---- widok podzielony: plan Planning Center obok okna komunikacji ----
 const wide = window.matchMedia('(min-width: 900px)');
 function applyLayout() {
@@ -2745,7 +2747,8 @@ $('#planList').addEventListener('click', (e) => {
   const go = el.closest('[data-go]');
   if (go) { // przełączenie tylko osobnym przyciskiem – przypadkowe dotknięcie listy nie zmienia punktu
     e.stopPropagation();
-    const ok = S.perm.liveControl ? wsSend({ t: 'liveGoto', itemId: go.dataset.go }) : wsSend({ t: 'planCurrent', itemId: go.dataset.go });
+    const why = { src: 'lista planu', dev: liveDev() };
+    const ok = S.perm.liveControl ? wsSend({ t: 'liveGoto', itemId: go.dataset.go, ...why }) : wsSend({ t: 'planCurrent', itemId: go.dataset.go, ...why });
     if (!ok) return liveOffline();
     if (S.perm.liveControl) { go.textContent = 'Przełączam w Planning Center…'; liveSent(go); }
     vibrate(20); return;

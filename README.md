@@ -1,4 +1,4 @@
-# Interkom 0.60.0
+# Interkom 0.60.1
 
 Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i mówienie przez przycisk (push-to-talk). Działa w przeglądarce na telefonie, tablecie i komputerze, bez instalowania aplikacji. Serwer stoi lokalnie, więc internet nie jest potrzebny w trakcie nabożeństwa.
 
@@ -24,11 +24,11 @@ Hybrydowy interkom dla ekip nabożeństwa: kanały, czat, szybkie przyciski i m�
 
 ## Instalacja
 
-1. Skopiuj folder na serwer, np.: `scp interkom-0.60.0.zip user@IP_SERWERA:~`
+1. Skopiuj folder na serwer, np.: `scp interkom-0.60.1.zip user@IP_SERWERA:~`
 2. Na serwerze:
    ```bash
    sudo apt install -y unzip
-   unzip interkom-0.60.0.zip && cd interkom
+   unzip interkom-0.60.1.zip && cd interkom
    sudo ./install.sh
    ```
 3. Instalator zainstaluje Dockera i zada dwa pytania. Na końcu wypisze adres i PIN-y.
@@ -770,6 +770,13 @@ Aplikacja 1.6.0, iPhone i Android.
 - Wyłączysz to w ⚙️ → Dźwięk i mikrofon → „Przycisk „Mów” na ekranie blokady”.
 
 **Limity nadawania.** Przycisk słuchawek, pilot i pauza na ekranie blokady włączają mikrofon bez przytrzymywania, więc łatwo go zapomnieć wyłączyć. Panel → **Ogólne → Mówienie przyciskiem**: wyłączenie po czasie (domyślnie 60 s), po ciszy (8 s) i sygnał przypominający (co 10 s). Do tego sygnały przy włączeniu, wyłączeniu i wyłączeniu samoczynnym, a na karcie odtwarzacza iPhone'a „🔴 MÓWISZ – kanał”. W głośnym miejscu ciszy nie zawsze da się rozpoznać – wtedy działa limit czasu. Dodatkowo limit pilnuje **serwer** (gdyby telefon się zawiesił): tryb włącz/wyłącz – limit + 5 s, przytrzymany przycisk i aplikacje starsze niż 1.6.0 – trzykrotność limitu. Limity nie dotyczą kłódki ani przycisku na ekranie strony.
+
+## 0.60.1
+
+Kto przełączył punkt planu:
+
+- **Zmiany punktu z Planning Center w dzienniku.** Gdy bieżący punkt zmieni się poza Interkomem (aplikacja Planning Center, Services Live, ProPresenter), w dzienniku usługi pojawia się `[live] Planning Center → punkt`. Wcześniej takie zmiany było widać tylko na ekranie.
+- **Czym przełączono punkt w Interkomie.** Wpis `[live] Imię → punkt` podaje teraz poprzedni punkt i źródło: przyciski na pasku lub w planie, lista planu albo klawisz (strzałki, PageUp/PageDown – tak działa pilot do prezentacji), oraz czy z aplikacji, czy z przeglądarki. Np. `[live] Jan → Kazanie (było: Uwielbienie; klawisz PageDown, przeglądarka)`. Ręczne ustawienie punktu (bez Planning Center Live) zapisuje się jako `[plan] …`. Podgląd: `docker compose logs app | grep -E "\[live\]|\[plan\]"`.
 
 ## 0.60.0 (aplikacja 1.9.0)
 

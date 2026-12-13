@@ -21,7 +21,7 @@ import { systemInfo, helperInfo, requestAction, updateInfo } from './system.js';
 import { MixerModule } from './mixer/index.js';
 import { VOICE_PROMPT, VOICE_HOTWORDS, parseCommand } from './mixer/voice.js';
 
-const VERSION = '0.60.0';
+const VERSION = '0.60.1';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
@@ -138,6 +138,8 @@ function startPco() {
       if (pco !== inst) return; // stara instancja po zmianie ustawień
       // nowa obsada / zespoły: przelicz role połączonych osób od razu (prawo mówienia także w LiveKit), bez ponownego otwierania aplikacji
       if (kind !== 'live') { setChannels(inst.channels(config.channels)); applyGrants(); for (const x of inst.state.roster) avatars.remember(x.personId, x.photo); }
+      // zmiana punktu, której nie zrobił nikt z Interkomu (Planning Center, ProPresenter, aplikacja PCO) – też do dziennika
+      else if (!liveBusy) console.log(`[live] Planning Center → ${planItemTitle()}`);
       broadcastPlan();
     },
   });
@@ -273,11 +275,15 @@ function applyGrants() {
 }
 
 let liveBusy = false;
-async function liveCommand(u, ws, fn) {
+const planItemTitle = () => { const p = pco?.state.plan; return (p?.currentItemId && p.items.find((i) => i.id === p.currentItemId)?.title) || (p?.live === false ? '(Live wyłączony)' : '?'); };
+// skąd przyszło polecenie (przycisk, klawisz, lista planu) i z czego (aplikacja / przeglądarka) – tylko do dziennika
+const liveSrc = (m) => [m.src, m.dev].map((v) => String(v || '').replace(/[^\p{L}\p{N} ._:-]/gu, '').slice(0, 40)).filter(Boolean).join(', ');
+async function liveCommand(u, ws, fn, src = '') {
   if (!canControlLive(u)) return send(ws, { t: 'liveError', error: 'Nie masz uprawnień do sterowania planem.' });
   if (liveBusy) return send(ws, { t: 'liveError', error: 'Poprzednie przełączenie punktu jeszcze trwa – spróbuj za chwilę.' });
   liveBusy = true;
-  try { await fn(); console.log(`[live] ${u.name} → ${pco.state.plan?.items.find((i) => i.id === pco.state.plan.currentItemId)?.title || '?'}`); }
+  const before = planItemTitle();
+  try { await fn(); console.log(`[live] ${u.name} → ${planItemTitle()} (było: ${before}${src ? `; ${src}` : ''})`); }
   catch (e) { send(ws, { t: 'liveError', error: e.message }); console.warn('[live]', e.message); }
   finally { liveBusy = false; broadcastPlan(); }
 }
@@ -1918,11 +1924,11 @@ function handle(u, m, ws) {
     }
     case 'planCurrent': { // ręczne ustawienie bieżącego punktu (gdy nikt nie prowadzi PC Live)
       if (!pco || !perms(u).manualPlan) return;
-      if (pco.setCurrentManually(String(m.itemId))) broadcastPlan();
+      if (pco.setCurrentManually(String(m.itemId))) { console.log(`[plan] ${u.name} → ${planItemTitle()}${liveSrc(m) ? ` (${liveSrc(m)})` : ''}`); broadcastPlan(); }
       break;
     }
-    case 'liveStep': liveCommand(u, ws, () => pco.liveStep(m.dir > 0 ? 1 : -1)); break;
-    case 'liveGoto': liveCommand(u, ws, () => pco.liveGoto(String(m.itemId))); break;
+    case 'liveStep': liveCommand(u, ws, () => pco.liveStep(m.dir > 0 ? 1 : -1), liveSrc(m)); break;
+    case 'liveGoto': liveCommand(u, ws, () => pco.liveGoto(String(m.itemId)), liveSrc(m)); break;
     case 'pcoPlans': {
       if (!pco || u.role !== 'admin') return;
       send(ws, { t: 'pcoPlans', plans: pco.state.upcoming || [], selected: pco.state.plan?.id || null, manual: !!pco.state.manualPlan });
